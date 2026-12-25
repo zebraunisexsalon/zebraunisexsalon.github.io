@@ -11,7 +11,7 @@ function say(t){$('er').textContent=t;$('er').scrollIntoView({block:'nearest'});
 function call(q){q.s=STAFF;return fetch(API,{method:'POST',body:JSON.stringify(q),headers:{'Content-Type':'text/plain;charset=utf-8'},credentials:'omit'}).then(function(r){return r.json();});}
 function wait(b,on,t){busy=on;b.disabled=on;b.textContent=on?'रुको...':t;}
 function setup(msg){
- show('<h1>ऐप चालू करो</h1><p>यह PIN सिर्फ़ मालिक डालेंगे</p><input id="p" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4 अंक"><button id="ok" class="go">चालू करो</button><div id="er"></div>');
+ show('<h1>ऐप चालू करो</h1><p>PIN डालो</p><input id="p" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4 अंक"><button id="ok" class="go">चालू करो</button><div id="er"></div>');
  if(msg)say(msg);
  $('ok').onclick=function(){var v=$('p').value.trim(),b=this;if(busy)return;if(v.length!==4){say('4 अंक डालो');return;}wait(b,true);
   call({a:'check',p:v}).then(function(r){wait(b,false,'चालू करो');if(!r.ok){say(ERR[r.e]||ERR.err);return;}pin=v;try{localStorage.setItem(LS,v);}catch(e){}form();}).catch(function(){wait(b,false,'चालू करो');say('इंटरनेट देखो, फिर दबाओ');});};
@@ -36,7 +36,7 @@ function form(){
   wait(b,true);
   call({a:'add',p:pin,id:rid,d:d}).then(function(r){wait(b,false,'एंट्री भेजो');
    if(r.ok)return done(r,d.total);
-   if(r.e==='pin'){pin='';try{localStorage.removeItem(LS);}catch(e){}return setup('PIN बदल गया है। मालिक से डलवाओ');}
+   if(r.e==='pin'){pin='';try{localStorage.removeItem(LS);}catch(e){}return setup('PIN दोबारा डालो');}
    say(ERR[r.e]||ERR.err);}).catch(function(){wait(b,false,'एंट्री भेजो');say('इंटरनेट देखो, फिर से भेजो');});
  };
 }
