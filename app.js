@@ -1,0 +1,49 @@
+(function(){
+var API='https://script.google.com/macros/s/AKfycbyKCoqyqKTcFmgmT1-FKg4zLCqAOKNrc0blLnK-HB0P1qtNSC4JfAf4eszd5YY7txCWdg/exec';
+var LS='zpin_'+KEY,pin='',rid='',busy=false;
+try{pin=localStorage.getItem(LS)||'';}catch(e){}
+var a=document.getElementById('a');
+var SVC=['कटिंग','दाढ़ी / शेव','ट्रिमिंग','हेयर वॉश','कलर','स्पा','फेशियल','मसाज','अन्य'];
+var ERR={pin:'PIN गलत है',lock:'बहुत गलत कोशिश। 15 मिनट रुको',bad:'कोई खाना खाली या गलत है',err:'दिक्कत हुई, मालिक को बताओ'};
+function $(i){return document.getElementById(i);}
+function show(s){a.innerHTML='<header><b>ZEBRA</b><span>'+STAFF+'</span></header><main>'+s+'</main>';window.scrollTo(0,0);}
+function say(t){$('er').textContent=t;$('er').scrollIntoView({block:'nearest'});}
+function call(q){q.s=STAFF;return fetch(API,{method:'POST',body:JSON.stringify(q),headers:{'Content-Type':'text/plain;charset=utf-8'},credentials:'omit'}).then(function(r){return r.json();});}
+function wait(b,on,t){busy=on;b.disabled=on;b.textContent=on?'रुको...':t;}
+function setup(msg){
+ show('<h1>ऐप चालू करो</h1><p>यह PIN सिर्फ़ मालिक डालेंगे</p><input id="p" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4 अंक"><button id="ok" class="go">चालू करो</button><div id="er"></div>');
+ if(msg)say(msg);
+ $('ok').onclick=function(){var v=$('p').value.trim(),b=this;if(busy)return;if(v.length!==4){say('4 अंक डालो');return;}wait(b,true);
+  call({a:'check',p:v}).then(function(r){wait(b,false,'चालू करो');if(!r.ok){say(ERR[r.e]||ERR.err);return;}pin=v;try{localStorage.setItem(LS,v);}catch(e){}form();}).catch(function(){wait(b,false,'चालू करो');say('इंटरनेट देखो, फिर दबाओ');});};
+}
+function chips(n,list,type){return '<div class="ch">'+list.map(function(x){return '<label><input type="'+type+'" name="'+n+'" value="'+x+'"><span>'+x+'</span></label>';}).join('')+'</div>';}
+function num(id){return '<input id="'+id+'" type="number" inputmode="numeric" min="0">';}
+function picked(n){return Array.prototype.map.call(document.querySelectorAll('input[name="'+n+'"]:checked'),function(x){return x.value;});}
+function form(){
+ rid=Date.now()+'-'+Math.random().toString(36).slice(2);
+ show('<h2>कुल बिल ₹ (डिस्काउंट के बाद)</h2>'+num('total')+'<h2>भुगतान</h2>'+chips('mode',['Cash','Paytm','Card','आधा-आधा'],'radio')+'<div id="half" hidden><h2>Paytm कितना ₹</h2>'+num('ptm')+'</div><h2>आज का कोड</h2><input id="code" autocomplete="off" autocapitalize="characters"><h2>काम (हो तो)</h2>'+chips('svc',SVC,'checkbox')+'<h2>ग्राहक का कोड या मोबाइल (हो तो)</h2><input id="cust" autocomplete="off"><h2>टिप ₹ (हो तो)</h2>'+num('tip')+'<h2>मेंबरशिप कार्ड बेचा?</h2>'+chips('memb',['नहीं','हाँ'],'radio')+'<div id="mem" hidden><h2>ग्राहक का नाम</h2><input id="mname" autocomplete="off"><h2>ग्राहक का मोबाइल (10 अंक)</h2><input id="mmob" type="tel" inputmode="numeric" maxlength="10"></div><button id="ok" class="go">एंट्री भेजो</button><div id="er"></div>');
+ document.querySelector('input[name="memb"][value="नहीं"]').checked=true;
+ a.onchange=function(){if($('half'))$('half').hidden=picked('mode')[0]!=='आधा-आधा';if($('mem'))$('mem').hidden=picked('memb')[0]!=='हाँ';};
+ $('ok').onclick=function(){
+  if(busy)return;var b=this;
+  var d={total:Number($('total').value),mode:picked('mode')[0]||'',ptm:Number($('ptm').value||0),code:$('code').value.trim(),svc:picked('svc'),cust:$('cust').value.trim(),tip:Number($('tip').value||0),memb:picked('memb')[0],mname:$('mname').value.trim(),mmob:$('mmob').value.trim()};
+  if(d.mode!=='आधा-आधा')d.ptm=0;
+  if(!(d.total>0))return say('कुल बिल डालो');
+  if(!d.mode)return say('भुगतान चुनो');
+  if(d.mode==='आधा-आधा'&&!(d.ptm>0&&d.ptm<d.total))return say('Paytm की सही रक़म डालो');
+  if(!d.code)return say('आज का कोड डालो');
+  if(d.memb==='हाँ'&&(!d.mname||!/^[0-9]{10}$/.test(d.mmob)))return say('ग्राहक का नाम और 10 अंकों का मोबाइल डालो');
+  wait(b,true);
+  call({a:'add',p:pin,id:rid,d:d}).then(function(r){wait(b,false,'एंट्री भेजो');
+   if(r.ok)return done(r,d.total);
+   if(r.e==='pin'){pin='';try{localStorage.removeItem(LS);}catch(e){}return setup('PIN बदल गया है। मालिक से डलवाओ');}
+   say(ERR[r.e]||ERR.err);}).catch(function(){wait(b,false,'एंट्री भेजो');say('इंटरनेट देखो, फिर से भेजो');});
+ };
+}
+function done(r,total){
+ show('<div class="ok">✓</div><h1>एंट्री पहुँच गई</h1><p class="no"></p><button id="nx" class="go">नई एंट्री</button>');
+ document.querySelector('.no').textContent=r.no+'  ·  ₹'+total+(r.card?'  ·  कार्ड '+r.card:'');
+ $('nx').onclick=form;
+}
+if(pin)form();else setup();
+})();
