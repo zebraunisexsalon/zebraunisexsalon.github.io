@@ -37,6 +37,6 @@ h2:nth-of-type(6n+5){background:#0d6f66!important;color:#fff!important}
 h2:nth-of-type(6n){background:#4b6b17!important;color:#fff!important}
 .ch label span,h2,#ok.go{text-shadow:0 1px 3px rgba(0,0,0,.6)!important}
 header,#ok.go{background:linear-gradient(120deg,#9c1c55,#57299e,#125a94,#0d6f66)!important;color:#fff!important}
-input:not([type=radio]):not([type=checkbox]):not(#code){background:#1d1b30!important;color:#fff!important;border-color:#4b3a8f!important}
+input:not([type=radio]):not([type=checkbox]){background:#1d1b30!important;color:#fff!important;border-color:#4b3a8f!important}
 #total{border-color:#8a6d1d!important}
 .ch label span{background-origin:border-box!important}
