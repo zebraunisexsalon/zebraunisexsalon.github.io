@@ -4,7 +4,7 @@ var LS='zpin_'+KEY,pin='',rid='',busy=false;
 try{pin=localStorage.getItem(LS)||'';}catch(e){}
 var a=document.getElementById('a');
 var SVC=['कटिंग','दाढ़ी / शेव','ट्रिमिंग','हेयर वॉश','कलर','स्पा','फेशियल','मसाज','अन्य'];
-var ERR={pin:'PIN गलत है',lock:'बहुत गलत कोशिश। 15 मिनट रुको',bad:'कोई खाना खाली या गलत है',err:'दिक्कत हुई, मालिक को बताओ'};
+var ERR={pin:'PIN गलत है',lock:'बहुत गलत कोशिश। 15 मिनट रुको',shut:'रात का ताला लगा है। सर से बोलो',bad:'कोई खाना खाली या गलत है',err:'दिक्कत हुई, मालिक को बताओ'};
 function $(i){return document.getElementById(i);}
 function show(s){a.innerHTML='<header style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:16px 14px"><b style="font-size:17px;letter-spacing:2px;text-align:left">ZEBRA UNISEX SALON</b><span style="white-space:nowrap;background:#ffd23f;color:#111;border-radius:20px;padding:5px 14px;font-size:17px">'+STAFF+'</span></header><main>'+s+'</main>';window.scrollTo(0,0);}
 function say(t){$('er').textContent=t;$('er').scrollIntoView({block:'nearest'});}
@@ -20,10 +20,15 @@ function setup(msg){
 function chips(n,list,type){return '<div class="ch">'+list.map(function(x){return '<label><input type="'+type+'" name="'+n+'" value="'+x+'"><span>'+x+'</span></label>';}).join('')+'</div>';}
 function num(id){return '<input id="'+id+'" type="number" inputmode="numeric" min="0">';}
 function picked(n){return Array.prototype.map.call(document.querySelectorAll('input[name="'+n+'"]:checked'),function(x){return x.value;});}
-function today(){return new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});}
+function today(){return new Date(Date.now()-5*3600000).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});}
 function savedCode(){try{var x=JSON.parse(localStorage.getItem('zcode_'+KEY));return x&&x.d===today()?x.c:'';}catch(e){return '';}}
 function saveCode(c){try{localStorage.setItem('zcode_'+KEY,JSON.stringify({d:today(),c:c.toUpperCase()}));}catch(e){}}
+function shut(){
+ show('<div style="font-size:80px;margin-top:40px">🔒</div><h1>दुकान बंद है</h1><p style="font-size:26px;font-weight:900;color:#ffd23f">सर से बोलो</p><button id="re" class="go">फिर देखो</button><div id="er"></div>');
+ $('re').onclick=form;
+}
 function form(){
+ call({a:'check',p:pin}).then(function(r){if(r.ok&&r.shut)shut();}).catch(function(){});
  rid=Date.now()+'-'+Math.random().toString(36).slice(2);
  var old=savedCode();
  show('<div style="border:2px solid #3ddc84;background:#173d2a;border-radius:14px;padding:10px;margin-bottom:10px"><b>1. परमानेंट PIN</b><div style="font-size:20px;margin-top:4px">● ● ● ● ✅</div></div><div style="border:2px solid #ffd23f;background:#3a3010;border-radius:14px;padding:10px"><b>2. रेगुलर कोड (आज का)</b><input id="code" autocomplete="off" autocapitalize="characters" placeholder="Q __" style="margin-top:8px"><div id="cs" hidden style="font-size:24px;margin-top:6px"><b id="cv"></b> ✅ <button id="ch" type="button" style="font-size:15px;padding:6px 14px;margin-left:10px;border-radius:8px">बदलो</button></div></div><h2>कुल बिल ₹ (डिस्काउंट के बाद)</h2>'+num('total')+'<h2>भुगतान</h2>'+chips('mode',['Cash','Paytm','Card','आधा-आधा'],'radio')+'<div id="half" hidden><h2>Paytm कितना ₹</h2>'+num('ptm')+'</div><h2>काम (हो तो)</h2>'+chips('svc',SVC,'checkbox')+'<h2>ग्राहक का कोड या मोबाइल (हो तो)</h2><input id="cust" autocomplete="off"><h2>टिप ₹ (हो तो)</h2>'+num('tip')+'<h2>मेंबरशिप कार्ड बेचा?</h2>'+chips('memb',['नहीं','हाँ'],'radio')+'<div id="mem" hidden><h2>ग्राहक का नाम</h2><input id="mname" autocomplete="off"><h2>ग्राहक का मोबाइल (10 अंक)</h2><input id="mmob" type="tel" inputmode="numeric" maxlength="10"></div><button id="ok" class="go">एंट्री भेजो</button><div id="er"></div>');
@@ -43,6 +48,7 @@ function form(){
   wait(b,true);
   call({a:'add',p:pin,id:rid,d:d}).then(function(r){wait(b,false,'एंट्री भेजो');
    if(r.ok){saveCode(d.code);return done(r,d.total);}
+   if(r.e==='shut')return shut();
    if(r.e==='pin'){pin='';try{localStorage.removeItem(LS);}catch(e){}return setup('PIN दोबारा डालो');}
    say(ERR[r.e]||ERR.err);}).catch(function(){wait(b,false,'एंट्री भेजो');say('इंटरनेट देखो, फिर से भेजो');});
  };

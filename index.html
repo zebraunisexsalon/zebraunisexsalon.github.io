@@ -8,6 +8,14 @@
 <link rel="icon" href="z-master4-192.png"><link rel="apple-touch-icon" href="z-master4-192.png">
 <style>html,body{margin:0;height:100%;background:#0e0e12}iframe{border:0;width:100%;height:100%;display:block}</style>
 </head><body>
+<script>
+window.addEventListener('message',function(e){
+ if(!/^https:\/\/[a-z0-9-]+script\.googleusercontent\.com$/.test(e.origin)||!e.data)return;
+ var k='zowner';
+ if(e.data.zebra==='get'){var p='';try{p=localStorage.getItem(k)||'';}catch(x){}e.source.postMessage({zebra:'pin',pin:p},e.origin);}
+ if(e.data.zebra==='save'){try{e.data.pin?localStorage.setItem(k,e.data.pin):localStorage.removeItem(k);}catch(x){}}
+});
+</script>
 <iframe credentialless src="https://script.google.com/macros/s/AKfycbyKCoqyqKTcFmgmT1-FKg4zLCqAOKNrc0blLnK-HB0P1qtNSC4JfAf4eszd5YY7txCWdg/exec" title="ZEBRA Master"></iframe>
 <script src="splash.js?v=3" data-n=""></script>
 </body></html>
