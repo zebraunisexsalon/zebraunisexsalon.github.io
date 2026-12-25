@@ -6,12 +6,13 @@ var a=document.getElementById('a');
 var SVC=['कटिंग','दाढ़ी / शेव','ट्रिमिंग','हेयर वॉश','कलर','स्पा','फेशियल','मसाज','अन्य'];
 var ERR={pin:'PIN गलत है',lock:'बहुत गलत कोशिश। 15 मिनट रुको',bad:'कोई खाना खाली या गलत है',err:'दिक्कत हुई, मालिक को बताओ'};
 function $(i){return document.getElementById(i);}
-function show(s){a.innerHTML='<header><b>ZEBRA</b><span>'+STAFF+'</span></header><main>'+s+'</main>';window.scrollTo(0,0);}
+function show(s){a.innerHTML='<header style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:16px 14px"><b style="font-size:17px;letter-spacing:2px;text-align:left">ZEBRA UNISEX SALON</b><span style="white-space:nowrap;background:#ffd23f;color:#111;border-radius:20px;padding:5px 14px;font-size:17px">'+STAFF+'</span></header><main>'+s+'</main>';window.scrollTo(0,0);}
 function say(t){$('er').textContent=t;$('er').scrollIntoView({block:'nearest'});}
 function call(q){q.s=STAFF;return fetch(API,{method:'POST',body:JSON.stringify(q),headers:{'Content-Type':'text/plain;charset=utf-8'},credentials:'omit'}).then(function(r){return r.json();});}
 function wait(b,on,t){busy=on;b.disabled=on;b.textContent=on?'रुको...':t;}
 function setup(msg){
- show('<h1>ऐप चालू करो</h1><p>PIN डालो</p><input id="p" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4 अंक"><button id="ok" class="go">चालू करो</button><div id="er"></div>');
+ show('<div style="margin-top:56px;font-size:22px;font-weight:800;letter-spacing:3px">ZEBRA UNISEX SALON</div><div style="font-size:30px;font-weight:900;color:#ffd23f;margin-top:10px">'+STAFF+'</div><p style="color:#bbb">PIN डालो</p><div style="display:flex;gap:6px"><input id="p" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="PIN" style="flex:1;min-width:0"><button id="ok" class="go" style="width:auto;margin:0;padding:0 20px;font-size:17px;white-space:nowrap">चालू करो</button></div><div id="er"></div>');
+ document.querySelector('header').style.display='none';
  if(msg)say(msg);
  $('ok').onclick=function(){var v=$('p').value.trim(),b=this;if(busy)return;if(v.length!==4){say('4 अंक डालो');return;}wait(b,true);
   call({a:'check',p:v}).then(function(r){wait(b,false,'चालू करो');if(!r.ok){say(ERR[r.e]||ERR.err);return;}pin=v;try{localStorage.setItem(LS,v);}catch(e){}form();}).catch(function(){wait(b,false,'चालू करो');say('इंटरनेट देखो, फिर दबाओ');});};
