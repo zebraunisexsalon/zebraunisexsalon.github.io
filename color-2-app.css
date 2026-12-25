@@ -45,3 +45,5 @@ input:not([type=radio]):not([type=checkbox]){background:#1b1b24!important;color:
 .ch label span{background-origin:border-box!important}
 
 main h2:nth-of-type(n){background:transparent!important;color:#ffd23f!important;padding:0 4px!important;text-shadow:none!important}
+
+.ch label:nth-child(n) span{background-origin:border-box!important}

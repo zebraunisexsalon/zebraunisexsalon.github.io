@@ -40,3 +40,5 @@ header,#ok.go{background:linear-gradient(120deg,#9c1c55,#57299e,#125a94,#0d6f66)
 input:not([type=radio]):not([type=checkbox]){background:#1d1b30!important;color:#fff!important;border-color:#4b3a8f!important}
 #total{border-color:#8a6d1d!important}
 .ch label span{background-origin:border-box!important}
+
+.ch label:nth-child(n) span{background-origin:border-box!important}
