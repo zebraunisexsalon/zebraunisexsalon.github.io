@@ -53,7 +53,7 @@ function slip(e,ds){
  o.push('Stylist : '+plain(e.st),L);
  String(e.svc||'').split(', ').forEach(function(x){if(x)o.push(EN[x]||plain(x));});
  var pay=[['Cash',e.cash],['Paytm',e.paytm],['Card',e.card]].filter(function(p){return p[1]>0;});
- o.push(L,'TOTAL : Rs '+e.total,'Paid  : '+pay.map(function(p){return p[0]+(pay.length>1?' '+p[1]:'');}).join(' + '),L,mid('Gold Membership Card - Rs 499'),mid('Ask at the counter'),mid('Enquiry : 9011111259'),L,mid('Thank you! Visit again'),'','','','');
+ o.push(L,'TOTAL : Rs '+e.total,'Paid  : '+pay.map(function(p){return p[0]+(pay.length>1?' '+p[1]:'');}).join(' + '),L,mid('Gold Membership Card - Rs 499'),mid('Ask at the counter'),mid('Mob No : 9011111259'),L,mid('Thank you! Visit again'),'','','','');
  return o.join('\n');
 }
 function ticks(){try{var t=JSON.parse(get('ztk')||'null');if(t&&t.ds===DS)return t.ids;}catch(e){}return {};}
