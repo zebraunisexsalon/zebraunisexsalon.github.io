@@ -1,0 +1,22 @@
+<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Zebra टेस्ट प्रिंट</title>
+<style>body{margin:0;background:#14121f;color:#fff;font-family:sans-serif;text-align:center;padding:20px}h1{color:#ffd54a;font-size:26px}button{display:block;width:100%;max-width:520px;margin:16px auto;padding:22px;font-size:22px;font-weight:700;border:0;border-radius:14px;color:#fff;background:#c2185b}#b{background:#1565c0}#s{font-size:19px;white-space:pre-wrap;word-break:break-word}</style></head><body>
+<h1>ZEBRA टेस्ट प्रिंट</h1><button id="a">1. टेस्ट प्रिंट</button><button id="b">2. टेस्ट प्रिंट (दूसरा तरीका)</button><p id="s">प्रिंटर चालू रखो, फिर 1 नंबर दबाओ</p>
+<script>
+const S=document.getElementById('s'),say=t=>S.textContent=t,wait=m=>new Promise(r=>setTimeout(r,m));
+const slip=()=>new TextEncoder().encode('\x1b@\x1ba\x01\x1bE\x01ZEBRA UNISEX SALON\n\x1bE\x00TEST PRINT\n'+new Date().toLocaleString('en-IN')+'\n--------------------------------\nOK\n\n\n\n');
+const SV=[0x18f0,0xff00,0xffe0,0xfee7,'e7810a71-73ae-499d-8c15-faa9aef0c3f2','49535343-fe7d-4ae5-8fa9-9fafd205e455'];
+document.getElementById('a').onclick=async()=>{let d;try{
+ if(!navigator.bluetooth)return say('इस ब्राउज़र में नहीं चलता। Chrome में खोलो।');
+ say('सूची में EZO Printer चुनो');d=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:SV});
+ say('जुड़ रहा है...');const g=await d.gatt.connect();let c;
+ for(const s of await g.getPrimaryServices()){c=(await s.getCharacteristics()).find(x=>x.properties.writeWithoutResponse||x.properties.write);if(c)break}
+ if(!c)throw new Error('no write');
+ const x=slip();for(let i=0;i<x.length;i+=20){const p=x.slice(i,i+20);c.properties.writeWithoutResponse?await c.writeValueWithoutResponse(p):await c.writeValue(p);await wait(30)}
+ say('भेज दिया। पर्ची निकली क्या?');await wait(1500);d.gatt.disconnect();
+}catch(e){say('नहीं हुआ। इस लाइन की फ़ोटो भेजो:\n1: '+e.message);if(d&&d.gatt.connected)d.gatt.disconnect()}};
+document.getElementById('b').onclick=async()=>{let p,w;try{
+ if(!navigator.serial)return say('यह तरीका इस Chrome में नहीं है। Chrome अपडेट करो।');
+ say('सूची में EZO Printer चुनो');p=await navigator.serial.requestPort();
+ await p.open({baudRate:9600});w=p.writable.getWriter();await w.write(slip());say('भेज दिया। पर्ची निकली क्या?');await wait(1500);
+}catch(e){say('नहीं हुआ। इस लाइन की फ़ोटो भेजो:\n2: '+e.message)}finally{try{w&&w.releaseLock();p&&await p.close()}catch(e){}}};
+</script></body></html>
