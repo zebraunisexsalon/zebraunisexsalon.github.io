@@ -34,9 +34,37 @@ function shut(){
  show('<div style="font-size:80px;margin-top:40px">🔒</div><h1>दुकान बंद है</h1><p style="font-size:26px;font-weight:900;color:#ffd23f">सर से बोलो</p><button id="re" class="go">फिर देखो</button><div id="er"></div>');
  $('re').onclick=form;
 }
+var lg=null;
+var BIG='background:linear-gradient(135deg,#0b6b4f,#38ef7d);color:#fff;border:0;border-radius:18px;width:100%;font-weight:900;text-shadow:0 1px 3px rgba(0,0,0,.45);font-family:inherit';
+var RED=BIG.replace('#0b6b4f,#38ef7d','#7a1010,#ef473a');
 function form(){
  show('<h1 style="margin-top:80px">रुको...</h1>');
- call({a:'check',p:pin}).then(function(r){if(r.ok&&r.shut)shut();else draw();}).catch(draw);
+ call({a:'check',p:pin}).then(function(r){
+  lg=r.ok&&r['in']!==undefined?{i:r['in'],o:r.out}:null;
+  if(lg&&lg.o)return gone();
+  if(r.ok&&r.shut)return shut();
+  if(lg&&!lg.i)return loginScreen();
+  draw();
+ }).catch(function(){lg=null;draw();});
+}
+function loginScreen(){
+ show('<div style="margin-top:90px;font-size:22px;font-weight:800">सुप्रभात, '+STAFF+'</div><button id="li" style="'+BIG+';margin-top:28px;padding:56px 10px;font-size:34px">🟢 लॉगिन करो</button><p style="color:#bbb;margin-top:18px">लॉगिन के बाद ही एंट्री होगी</p><div id="er"></div>');
+ $('li').onclick=function(){var b=this;if(busy)return;wait(b,true);
+  call({a:'login',p:pin}).then(function(r){wait(b,false,'🟢 लॉगिन करो');if(!r.ok)return say(ERR[r.e]||ERR.err);
+   lg={i:r['in'],o:r.out};if(lg.o)return gone();if(r.shut)return shut();draw();
+  }).catch(function(){wait(b,false,'🟢 लॉगिन करो');say('इंटरनेट देखो, फिर दबाओ');});};
+}
+function gone(){
+ show('<div style="font-size:70px;margin-top:50px">🙏</div><h1>आज का काम खत्म</h1>'+(lg&&lg.o?'<p style="font-size:19px;font-weight:800;color:#ff8a80">🔴 लॉग आउट '+lg.o+'</p>':'')+'<p style="color:#bbb">कल सुबह फिर लॉगिन करना।<br>गलती से लॉग आउट हुआ? सर से बोलो।</p><button id="re" class="go">फिर देखो</button><div id="er"></div>');
+ $('re').onclick=form;
+}
+function logoutButton(){
+ var m=a.querySelector('main');
+ m.insertAdjacentHTML('afterbegin','<div style="color:#38ef7d;font-weight:800;font-size:17px;margin-bottom:10px">✔ लॉगिन '+lg.i+'</div>');
+ m.insertAdjacentHTML('beforeend','<button id="lo" type="button" style="'+RED+';margin-top:46px;padding:18px;font-size:19px">🔴 लॉग आउट (घर जा रहा हूँ)</button>');
+ $('lo').onclick=function(){var b=this;if(busy||!window.confirm('पक्का घर जा रहे हो?'))return;wait(b,true);
+  call({a:'logout',p:pin}).then(function(r){wait(b,false,'🔴 लॉग आउट (घर जा रहा हूँ)');if(!r.ok)return say(ERR[r.e]||ERR.err);lg={i:r['in'],o:r.out};gone();
+  }).catch(function(){wait(b,false,'🔴 लॉग आउट (घर जा रहा हूँ)');say('इंटरनेट देखो, फिर दबाओ');});};
 }
 function draw(){
  rid=Date.now()+'-'+Math.random().toString(36).slice(2);
@@ -44,6 +72,7 @@ function draw(){
  show('<div style="border:2px solid #3ddc84;background:#173d2a;border-radius:14px;padding:10px;margin-bottom:10px"><b>1. परमानेंट PIN</b><div style="font-size:20px;margin-top:4px">● ● ● ● ✅</div></div><div style="border:2px solid #ffd23f;background:#3a3010;border-radius:14px;padding:10px"><b>2. रेगुलर कोड (आज का)</b><input id="code" autocomplete="off" autocapitalize="characters" placeholder="Q __" style="margin-top:8px"><div id="cs" hidden style="font-size:24px;margin-top:6px"><b id="cv"></b> ✅ <button id="ch" type="button" style="font-size:15px;padding:6px 14px;margin-left:10px;border-radius:8px">बदलो</button></div><div style="font-size:22px;font-weight:800;margin-top:6px">('+DAY+')</div></div><h2>कुल बिल ₹ (डिस्काउंट के बाद)</h2>'+num('total')+'<h2>भुगतान</h2>'+chips('mode',['Cash','Paytm','Card','आधा-आधा'],'radio')+'<div id="half" hidden><h2>कौन सा आधा-आधा?</h2><div style="display:flex;gap:6px">'+pills()+'</div><div id="hb" style="display:none;gap:10px;margin-top:14px">'+hbox(1)+hbox(2)+'</div></div><h2>काम (हो तो)</h2>'+chips('svc',SVC,'checkbox')+'<h2>ग्राहक का कोड या मोबाइल (हो तो)</h2><input id="cust" autocomplete="off"><h2>टिप ₹ (हो तो)</h2>'+num('tip')+'<h2>मेंबरशिप कार्ड बेचा?</h2>'+chips('memb',['नहीं','हाँ'],'radio')+'<div id="mem" hidden><h2>ग्राहक का नाम</h2><input id="mname" autocomplete="off"><h2>ग्राहक का मोबाइल (10 अंक)</h2><input id="mmob" type="tel" inputmode="numeric" maxlength="10"></div><button id="ok" class="go">एंट्री भेजो</button><div id="er"></div>');
  document.querySelector('input[name="memb"][value="नहीं"]').checked=true;
  halfSetup();
+ if(lg&&lg.i)logoutButton();
  a.onchange=function(){if($('half'))$('half').hidden=picked('mode')[0]!=='आधा-आधा';if($('mem'))$('mem').hidden=picked('memb')[0]!=='हाँ';};
  if(old){$('code').value=old;$('code').hidden=true;$('cv').textContent=old;$('cs').hidden=false;}
  $('ch').onclick=function(){$('cs').hidden=true;$('code').hidden=false;$('code').value='';$('code').focus();};
@@ -61,6 +90,8 @@ function draw(){
   call({a:'add',p:pin,id:rid,d:d}).then(function(r){wait(b,false,'एंट्री भेजो');
    if(r.ok){saveCode(d.code);return done(r,d.total);}
    if(r.e==='shut')return shut();
+   if(r.e==='nolog'){lg={i:'',o:''};return loginScreen();}
+   if(r.e==='out'){lg={i:'',o:''};return form();}
    if(r.e==='pin'){pin='';try{localStorage.removeItem(LS);}catch(e){}return setup('PIN दोबारा डालो');}
    say(ERR[r.e]||ERR.err);}).catch(function(){wait(b,false,'एंट्री भेजो');say('इंटरनेट देखो, फिर से भेजो');});
  };
