@@ -21,6 +21,7 @@ document.getElementById('b').onclick=async()=>{let p,w;try{
 }catch(e){say('नहीं हुआ। इस लाइन की फ़ोटो भेजो:\n2: '+e.message)}finally{try{w&&w.releaseLock();p&&await p.close()}catch(e){}}};
 document.getElementById('c').onclick=()=>{say('RawBT को भेज रहा हूँ। पर्ची निकली क्या?');location.href='intent:base64,'+btoa(String.fromCharCode(...slip()))+'#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;'};
 document.getElementById('e').onclick=async()=>{for(let i=10;i>0;i--){say('हाथ हटा लो... '+i);await wait(1000)}
-let done=false;const other=()=>{if(done)return;done=true;say('रास्ता B आज़माया। पर्ची निकली क्या? इस लाइन की फ़ोटो भेजो');location.href='intent:base64,'+btoa(String.fromCharCode(...slip()))+'#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;'};
-try{const w=new WebSocket('ws://127.0.0.1:40213/');w.onopen=()=>{done=true;w.send(slip());say('रास्ता A से भेजा। पर्ची निकली क्या? इस लाइन की फ़ोटो भेजो');setTimeout(()=>w.close(),1500)};w.onerror=other;setTimeout(()=>{if(!done){w.close();other()}},20000)}catch(e){other()}};
+const L=['जाँच 5'],log=t=>{L.push(t);say(L.join('\n'))};
+const go=(u,next)=>{log('कोशिश: '+u);let open=false;try{const w=new WebSocket(u);w.onopen=()=>{open=true;log('जुड़ गया, पर्ची भेज दी');w.send(slip());setTimeout(()=>w.close(),8000)};w.onmessage=m=>log('जवाब: '+String(m.data).slice(0,300));w.onerror=()=>log('गड़बड़');w.onclose=c=>{log('बंद, कोड '+c.code);if(!open&&next)next();else log('इसकी फ़ोटो भेजो')}}catch(e){log(e.message);next&&next()}};
+go('ws://127.0.0.1:40213/',()=>go('ws://localhost:40213/'))};
 </script></body></html>
