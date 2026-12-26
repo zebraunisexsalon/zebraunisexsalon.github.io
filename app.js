@@ -18,6 +18,13 @@ function setup(msg){
   call({a:'check',p:v}).then(function(r){wait(b,false,'चालू करो');if(!r.ok){say(ERR[r.e]||ERR.err);return;}pin=v;try{localStorage.setItem(LS,v);}catch(e){}form();}).catch(function(){wait(b,false,'चालू करो');say('इंटरनेट देखो, फिर दबाओ');});};
 }
 function chips(n,list,type){return '<div class="ch">'+list.map(function(x){return '<label><input type="'+type+'" name="'+n+'" value="'+x+'"><span>'+x+'</span></label>';}).join('')+'</div>';}
+var PAIRS={CP:['Cash','Paytm'],CK:['Cash','Card'],PK:['Paytm','Card']},HI={Cash:['💵','#38ef7d'],Paytm:['📱','#6dd5ed'],Card:['💳','#d0b0ff']},pair='',typed=1;
+var PON='flex:1;padding:12px 2px;border-radius:12px;font-weight:800;font-size:15px;background:#ffd23f;color:#111;border:3px solid #fff',POFF='flex:1;padding:12px 2px;border-radius:12px;font-weight:800;font-size:15px;background:#2a2a38;color:#fff;border:3px solid #2a2a38';
+function pills(){return Object.keys(PAIRS).map(function(k){return '<button type="button" class="pr" data-k="'+k+'" style="'+POFF+'">'+PAIRS[k].join(' + ')+'</button>';}).join('');}
+function hbox(i){return '<div style="flex:1;min-width:0"><div id="hl'+i+'" style="font-weight:800;margin-bottom:6px"></div><input id="h'+i+'" type="number" inputmode="numeric" min="0" style="font-size:28px;font-weight:900"><div id="hn'+i+'" style="font-size:13px;color:#bbb;margin-top:4px;height:18px"></div></div>';}
+function fill(){var t=Number($('total').value),f=$('h'+typed),o=$('h'+(3-typed)),v=Number(f.value),ok=f.value!==''&&t>0&&v>=0&&v<=t;o.value=ok?t-v:'';$('hn'+typed).textContent=ok?'आप डालो':'';$('hn'+(3-typed)).textContent=ok?'अपने-आप':'';}
+function halfSetup(){pair='';typed=1;Array.prototype.forEach.call(document.querySelectorAll('.pr'),function(p){p.onclick=function(){pair=p.getAttribute('data-k');Array.prototype.forEach.call(document.querySelectorAll('.pr'),function(q){var on=q===p;q.style.cssText=on?PON:POFF;q.textContent=PAIRS[q.getAttribute('data-k')].join(' + ')+(on?' ✅':'');});PAIRS[pair].forEach(function(n,i){$('hl'+(i+1)).textContent=HI[n][0]+' '+n+' ₹';$('hl'+(i+1)).style.color=HI[n][1];});$('h1').value='';$('h2').value='';$('hn1').textContent='';$('hn2').textContent='';$('hb').style.display='flex';};});
+$('h1').oninput=function(){typed=1;fill();};$('h2').oninput=function(){typed=2;fill();};$('total').oninput=function(){if(pair)fill();};}
 function num(id){return '<input id="'+id+'" type="number" inputmode="numeric" min="0">';}
 function picked(n){return Array.prototype.map.call(document.querySelectorAll('input[name="'+n+'"]:checked'),function(x){return x.value;});}
 function today(){return new Date(Date.now()-5*3600000).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});}
@@ -34,18 +41,20 @@ function form(){
 function draw(){
  rid=Date.now()+'-'+Math.random().toString(36).slice(2);
  var old=savedCode();var DAY=new Date(today()+'T12:00:00').toLocaleDateString('hi-IN',{weekday:'long'});
- show('<div style="border:2px solid #3ddc84;background:#173d2a;border-radius:14px;padding:10px;margin-bottom:10px"><b>1. परमानेंट PIN</b><div style="font-size:20px;margin-top:4px">● ● ● ● ✅</div></div><div style="border:2px solid #ffd23f;background:#3a3010;border-radius:14px;padding:10px"><b>2. रेगुलर कोड (आज का)</b><input id="code" autocomplete="off" autocapitalize="characters" placeholder="Q __" style="margin-top:8px"><div id="cs" hidden style="font-size:24px;margin-top:6px"><b id="cv"></b> ✅ <button id="ch" type="button" style="font-size:15px;padding:6px 14px;margin-left:10px;border-radius:8px">बदलो</button></div><div style="font-size:22px;font-weight:800;margin-top:6px">('+DAY+')</div></div><h2>कुल बिल ₹ (डिस्काउंट के बाद)</h2>'+num('total')+'<h2>भुगतान</h2>'+chips('mode',['Cash','Paytm','Card','आधा-आधा'],'radio')+'<div id="half" hidden><h2>Paytm कितना ₹</h2>'+num('ptm')+'</div><h2>काम (हो तो)</h2>'+chips('svc',SVC,'checkbox')+'<h2>ग्राहक का कोड या मोबाइल (हो तो)</h2><input id="cust" autocomplete="off"><h2>टिप ₹ (हो तो)</h2>'+num('tip')+'<h2>मेंबरशिप कार्ड बेचा?</h2>'+chips('memb',['नहीं','हाँ'],'radio')+'<div id="mem" hidden><h2>ग्राहक का नाम</h2><input id="mname" autocomplete="off"><h2>ग्राहक का मोबाइल (10 अंक)</h2><input id="mmob" type="tel" inputmode="numeric" maxlength="10"></div><button id="ok" class="go">एंट्री भेजो</button><div id="er"></div>');
+ show('<div style="border:2px solid #3ddc84;background:#173d2a;border-radius:14px;padding:10px;margin-bottom:10px"><b>1. परमानेंट PIN</b><div style="font-size:20px;margin-top:4px">● ● ● ● ✅</div></div><div style="border:2px solid #ffd23f;background:#3a3010;border-radius:14px;padding:10px"><b>2. रेगुलर कोड (आज का)</b><input id="code" autocomplete="off" autocapitalize="characters" placeholder="Q __" style="margin-top:8px"><div id="cs" hidden style="font-size:24px;margin-top:6px"><b id="cv"></b> ✅ <button id="ch" type="button" style="font-size:15px;padding:6px 14px;margin-left:10px;border-radius:8px">बदलो</button></div><div style="font-size:22px;font-weight:800;margin-top:6px">('+DAY+')</div></div><h2>कुल बिल ₹ (डिस्काउंट के बाद)</h2>'+num('total')+'<h2>भुगतान</h2>'+chips('mode',['Cash','Paytm','Card','आधा-आधा'],'radio')+'<div id="half" hidden><h2>कौन सा आधा-आधा?</h2><div style="display:flex;gap:6px">'+pills()+'</div><div id="hb" style="display:none;gap:10px;margin-top:14px">'+hbox(1)+hbox(2)+'</div></div><h2>काम (हो तो)</h2>'+chips('svc',SVC,'checkbox')+'<h2>ग्राहक का कोड या मोबाइल (हो तो)</h2><input id="cust" autocomplete="off"><h2>टिप ₹ (हो तो)</h2>'+num('tip')+'<h2>मेंबरशिप कार्ड बेचा?</h2>'+chips('memb',['नहीं','हाँ'],'radio')+'<div id="mem" hidden><h2>ग्राहक का नाम</h2><input id="mname" autocomplete="off"><h2>ग्राहक का मोबाइल (10 अंक)</h2><input id="mmob" type="tel" inputmode="numeric" maxlength="10"></div><button id="ok" class="go">एंट्री भेजो</button><div id="er"></div>');
  document.querySelector('input[name="memb"][value="नहीं"]').checked=true;
+ halfSetup();
  a.onchange=function(){if($('half'))$('half').hidden=picked('mode')[0]!=='आधा-आधा';if($('mem'))$('mem').hidden=picked('memb')[0]!=='हाँ';};
  if(old){$('code').value=old;$('code').hidden=true;$('cv').textContent=old;$('cs').hidden=false;}
  $('ch').onclick=function(){$('cs').hidden=true;$('code').hidden=false;$('code').value='';$('code').focus();};
  $('ok').onclick=function(){
   if(busy)return;var b=this;
-  var d={total:Number($('total').value),mode:picked('mode')[0]||'',ptm:Number($('ptm').value||0),code:$('code').value.trim(),svc:picked('svc'),cust:$('cust').value.trim(),tip:Number($('tip').value||0),memb:picked('memb')[0],mname:$('mname').value.trim(),mmob:$('mmob').value.trim()};
-  if(d.mode!=='आधा-आधा')d.ptm=0;
+  var d={total:Number($('total').value),mode:picked('mode')[0]||'',ptm:0,pair:pair,amt:Number($('h1').value||0),code:$('code').value.trim(),svc:picked('svc'),cust:$('cust').value.trim(),tip:Number($('tip').value||0),memb:picked('memb')[0],mname:$('mname').value.trim(),mmob:$('mmob').value.trim()};
+  if(d.mode!=='आधा-आधा'){d.pair='';d.amt=0;}else d.ptm=d.pair==='PK'?d.amt:d.pair==='CP'?d.total-d.amt:0;
   if(!(d.total>0))return say('कुल बिल डालो');
   if(!d.mode)return say('भुगतान चुनो');
-  if(d.mode==='आधा-आधा'&&!(d.ptm>0&&d.ptm<d.total))return say('Paytm की सही रक़म डालो');
+  if(d.mode==='आधा-आधा'&&!d.pair)return say('कौन सा आधा-आधा, वो चुनो');
+  if(d.mode==='आधा-आधा'&&!(d.amt>0&&d.amt<d.total))return say('आधी रक़म सही डालो');
   if(!d.code)return say('आज का कोड डालो');
   if(d.memb==='हाँ'&&(!d.mname||!/^[0-9]{10}$/.test(d.mmob)))return say('ग्राहक का नाम और 10 अंकों का मोबाइल डालो');
   wait(b,true);
