@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#100e16">
+<title>Zebra Tab</title>
+<link rel="manifest" href="tab.json"><link rel="icon" href="tab-192.png">
+<style>
+@font-face{font-family:z;src:url(z-font.ttf)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{height:100vh;height:100dvh;overflow:hidden;background:#100e16;color:#fff;font-family:z,sans-serif;font-weight:700;padding:.6rem .9rem;display:flex;flex-direction:column;gap:.5rem}
+header{display:flex;align-items:center;gap:.75rem}header img{width:3.4rem;height:3.4rem;border-radius:.75rem}
+h1{font-size:1.6rem;color:#ff8a2a;flex:1}header span{font-size:1.05rem;color:#ddd}
+.boxes{display:flex;gap:.45rem}.box{flex:1;min-width:0;border-radius:.75rem;padding:.35rem .2rem;text-align:center;white-space:nowrap;overflow:hidden}
+.box small{display:block;font-size:.95rem}.box b{display:block;font-size:1.5rem}.box i{font-style:normal;font-size:.8rem}
+.t{flex:1.5;background:linear-gradient(135deg,#8a6100,#f2c230)}
+.list{flex:1;min-height:0;overflow:auto;background:#1a1724;border-radius:.75rem}
+table{width:100%;border-collapse:collapse;font-size:1.05rem;color:#fff}
+th{position:sticky;top:0;background:#3b2a6e;padding:.4rem;text-align:left;font-size:.95rem}td{padding:0 .4rem;height:3.1rem;border-bottom:1px solid #322d44}
+th:first-child,td:first-child{text-align:center;width:3.4rem}.amt{font-size:1.25rem;color:#ffd34d}
+button{font:inherit;color:#fff;border:0;background:linear-gradient(135deg,#d9480f,#ff8a2a);border-radius:.55rem;padding:.45rem 1.1rem;white-space:nowrap}
+.foot{display:flex;gap:.5rem}.f{flex:1;border-radius:.75rem;padding:.35rem 1rem;font-size:1.2rem;display:flex;justify-content:space-between;align-items:center}.f b{font-size:1.6rem}
+#setup{display:none;margin:auto;text-align:center}#setup img{width:9rem;border-radius:1.5rem}
+#setup input{display:block;margin:1rem auto;font-size:1.6rem;text-align:center;padding:.6rem;border-radius:.6rem;border:0;width:14rem}#er{color:#ff7b6b;margin-top:.8rem;min-height:1.4rem}
+</style></head><body>
+<div id="setup"><img src="tab-192.png" alt=""><p>मालिक का PIN डालो (सिर्फ़ एक बार)</p><input id="pin" type="password" inputmode="numeric" autocomplete="off"><button id="go">चालू करो</button><div id="er"></div></div>
+<header><img src="tab-192.png" alt=""><h1>ZEBRA UNISEX SALON</h1><span id="day"></span><span id="st">रुको...</span></header>
+<div class="boxes" id="boxes"></div>
+<div class="list"><table><thead><tr><th>क्र.</th><th>नाम</th><th>मोबाइल</th><th>एरिया</th><th>सर्विस</th><th>स्टाइलिस्ट</th><th>रकम</th><th>बिल</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="foot" id="foot"></div>
+<script>
+var API='https://script.google.com/macros/s/AKfycbyKCoqyqKTcFmgmT1-FKg4zLCqAOKNrc0blLnK-HB0P1qtNSC4JfAf4eszd5YY7txCWdg/exec';
+var G=['#a63d12,#f08a24','#8e1457,#e0488f','#4a1f96,#8a55d9','#0d4d85,#2b8fd9','#08635c,#17a89a','#7a1030,#cf3b55','#3f5c10,#7fa82c'];
+var EN={'कटिंग':'Cutting','दाढ़ी / शेव':'Beard / Shave','ट्रिमिंग':'Trimming','हेयर वॉश':'Hair Wash','कलर':'Colour','स्पा':'Spa','फेशियल':'Facial','मसाज':'Massage','अन्य':'Other'};
+var LIST=[],queue=[],printing=false,busy=false;
+function $(i){return document.getElementById(i);}
+function get(k){try{return localStorage.getItem(k)||'';}catch(e){return '';}}
+function put(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+function fit(){document.documentElement.style.fontSize=Math.min(innerWidth/80,innerHeight/42)+'px';}
+addEventListener('resize',fit);fit();
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function rs(n){return '₹'+Number(n||0).toLocaleString('en-IN');}
+function call(q){return fetch(API,{method:'POST',body:JSON.stringify(q),headers:{'Content-Type':'text/plain;charset=utf-8'},credentials:'omit'}).then(function(r){return r.json();});}
+function status(t,c){$('st').textContent='● '+t;$('st').style.color=c;}
+function setupView(on,msg){$('setup').style.display=on?'block':'none';['header','.boxes','.list','.foot'].forEach(function(s){document.querySelector(s).style.display=on?'none':'';});$('er').textContent=msg||'';}
+/* slip: plain English letters only, 32 per line */
+function plain(s){return String(s||'').replace(/[^\x20-\x7e]/g,'').trim();}
+function mid(s){return ' '.repeat(Math.max(0,(32-s.length)>>1))+s;}
+function slip(e,ds){
+ var L='-'.repeat(32),o=[mid('ZEBRA UNISEX SALON'),L,'Bill : '+plain(e.no),'Date : '+ds.split('-').reverse().join('/')+'  '+e.t];
+ if(plain(e.name))o.push('Name : '+plain(e.name).slice(0,25));
+ o.push('Stylist : '+plain(e.st),L);
+ String(e.svc||'').split(', ').forEach(function(x){if(x)o.push(EN[x]||plain(x));});
+ var pay=[['Cash',e.cash],['Paytm',e.paytm],['Card',e.card]].filter(function(p){return p[1]>0;});
+ o.push(L,'TOTAL : Rs '+e.total,'Paid  : '+pay.map(function(p){return p[0]+(pay.length>1?' '+p[1]:'');}).join(' + '),L,mid('Thank you! Visit again'),'','','','');
+ return o.join('\n');
+}
+function download(e){
+ var u=URL.createObjectURL(new Blob([slip(e,DS)],{type:'text/plain'})),a=document.createElement('a');
+ a.href=u;a.download='zebra-'+Date.now()+'.txt';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},30000);
+}
+var DS='';
+function done(){try{return JSON.parse(get('zpr')||'null');}catch(e){return null;}}
+function mark(no){var d=done();if(!d||d.ds!==DS)d={ds:DS,ids:{}};d.ids[no]=1;put('zpr',JSON.stringify(d));}
+function pump(){
+ if(printing||!queue.length)return;printing=true;var e=queue.shift();download(e);mark(e.no);
+ setTimeout(function(){printing=false;pump();},7000);
+}
+function auto(){
+ var d=done();
+ if(!d){d={ds:DS,ids:{}};LIST.forEach(function(e){d.ids[e.no]=1;});put('zpr',JSON.stringify(d));return;}
+ if(d.ds!==DS){d={ds:DS,ids:{}};put('zpr',JSON.stringify(d));}
+ LIST.forEach(function(e){if(!d.ids[e.no]&&!queue.some(function(q){return q.no===e.no;}))queue.push(e);});
+ pump();
+}
+function draw(r){
+ var sum=function(a,k){return a.reduce(function(s,x){return s+Number(x[k]||0);},0);};
+ $('day').textContent=new Date(r.ds+'T12:00:00').toLocaleDateString('hi-IN',{day:'numeric',month:'long',year:'numeric',weekday:'long'});
+ var h='<div class="box t"><small>आज का टोटल</small><b>'+rs(sum(LIST,'total'))+'</b><i>'+LIST.length+' क्लाइंट</i></div>';
+ r.staff.forEach(function(n,i){var a=LIST.filter(function(x){return x.st===n;});h+='<div class="box" style="background:linear-gradient(135deg,'+G[i%G.length]+')"><small>'+esc(n.replace(' Ramteke',''))+'</small><b>'+rs(sum(a,'total'))+'</b><i>'+a.length+' क्लाइंट</i></div>';});
+ $('boxes').innerHTML=h;
+ $('rows').innerHTML=LIST.map(function(e,i){return '<tr><td>'+(i+1)+'</td><td>'+esc(e.name||'—')+'</td><td>'+esc(e.mob||'—')+'</td><td>'+esc(e.area||'—')+'</td><td>'+esc(e.svc||'—')+'</td><td>'+esc(e.st)+'</td><td class="amt">'+rs(e.total)+'</td><td><button data-i="'+i+'">🖨 बिल</button></td></tr>';}).reverse().join('');
+ $('foot').innerHTML=[['Cash',sum(LIST,'cash'),'#0b5d2a,#22a352'],['Paytm',sum(LIST,'paytm'),'#0d4d85,#2b9fe0'],['Card',sum(LIST,'card'),'#4a1f96,#8a55d9'],['खर्च',r.exp,'#8a1010,#e0453a']].map(function(f){return '<div class="f" style="background:linear-gradient(135deg,'+f[2]+')">'+f[0]+'<b>'+rs(f[1])+'</b></div>';}).join('');
+}
+$('rows').onclick=function(ev){var b=ev.target.closest('button');if(!b||b.disabled)return;var e=LIST[b.getAttribute('data-i')];queue.push(e);pump();b.disabled=true;b.textContent='भेजा ✓';};
+function load(){
+ var k=get('ztab');if(!k){setupView(true);return;}
+ if(busy)return;busy=true;
+ call({a:'tab',k:k}).then(function(r){busy=false;
+  if(!r.ok){if(r.e==='pin'){put('ztab','');setupView(true,'PIN दोबारा डालो');}else status('दिक्कत है, मालिक को बताओ','#ff6b5b');return;}
+  setupView(false);DS=r.ds;LIST=r.list;draw(r);auto();status('अपने आप छपाई चालू','#3ddc84');
+ }).catch(function(){busy=false;status('इंटरनेट देखो','#ff6b5b');});
+}
+$('go').onclick=function(){var v=$('pin').value.trim(),b=this;if(!v){$('er').textContent='PIN डालो';return;}b.disabled=true;b.textContent='रुको...';
+ call({a:'tab',pin:v}).then(function(r){b.disabled=false;b.textContent='चालू करो';
+  if(!r.ok){$('er').textContent=r.e==='lock'?'बहुत गलत कोशिश। 15 मिनट रुको':r.e==='pin'?'PIN गलत है':'दिक्कत हुई';return;}
+  $('pin').value='';put('ztab',r.k);load();
+ }).catch(function(){b.disabled=false;b.textContent='चालू करो';$('er').textContent='इंटरनेट देखो';});};
+function awake(){if(navigator.wakeLock&&document.visibilityState==='visible')navigator.wakeLock.request('screen').catch(function(){});}
+document.addEventListener('visibilitychange',function(){awake();if(document.visibilityState==='visible')load();});
+awake();load();setInterval(load,15000);
+</script></body></html>
