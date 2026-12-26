@@ -97,5 +97,5 @@ $('go').onclick=function(){var v=$('pin').value.trim(),b=this;if(!v){$('er').tex
  }).catch(function(){b.disabled=false;b.textContent='चालू करो';$('er').textContent='इंटरनेट देखो';});};
 function awake(){if(navigator.wakeLock&&document.visibilityState==='visible')navigator.wakeLock.request('screen').catch(function(){});}
 document.addEventListener('visibilitychange',function(){awake();if(document.visibilityState==='visible')load();});
-awake();load();setInterval(load,15000);
+awake();load();setInterval(load,4000);
 </script></body></html>
