@@ -51,12 +51,17 @@ function answer(q,D){
  if(has(t,['टोटल','total','बिज़नेस','बिजनेस','कमाई','क्लाइंट','आज का काम','आज का हिसाब'])) return `आज के कुल ${D.count} क्लाइंट, टोटल ${D.total} रुपये।`;
  return 'समझ नहीं आया। नीचे के बटन वाले सवाल पूछ सकते हैं।';
 }
-function speak(x){speechSynthesis.cancel();if(muted||!x)return;const u=new SpeechSynthesisUtterance(x);u.lang='hi-IN';speechSynthesis.speak(u);}
-function out(msg){set('zpin','');pin='';last='';speechSynthesis.cancel();$('main').hidden=true;$('login').hidden=false;$('le').textContent=msg||'';}
+speechSynthesis.getVoices();
+function speak(x){speechSynthesis.cancel();if(muted||!x)return;const u=new SpeechSynthesisUtterance(x);u.lang='hi-IN';
+ const v=speechSynthesis.getVoices().find(v=>/^hi/i.test(v.lang)&&/x-hi[de]|hemant|madhur|\bmale/i.test(v.name+' '+v.voiceURI));
+ if(v)u.voice=v;u.pitch=v?1:0.7;u.rate=1.25;speechSynthesis.speak(u);}
+function out(msg){pre=null;set('zpin','');pin='';last='';speechSynthesis.cancel();$('main').hidden=true;$('login').hidden=false;$('le').textContent=msg||'';}
+let pre=null,preAt=0;
+function fresh(){if(!pre||Date.now()-preAt>20000){preAt=Date.now();pre=load(pin);pre.catch(()=>{pre=null});}return pre;}
 async function ask(q){
  $('q').textContent=q;$('q').hidden=$('a').hidden=false;$('a').textContent='देख रहा हूँ…';
- try{const D=await load(pin);
-  if(!D.ok){if(String(D.e).includes('PIN'))return out(D.e);last=D.e||'हिसाब नहीं मिला।';}else last=answer(q,D);
+ try{const D=await fresh();
+  if(!D.ok){pre=null;if(String(D.e).includes('PIN'))return out(D.e);last=D.e||'हिसाब नहीं मिला।';}else last=answer(q,D);
  }catch(e){last='हिसाब नहीं मिला। इंटरनेट जाँचिए।';}
  $('a').textContent=last;speak(last);}
 $('in').onclick=async()=>{const p=$('pin').value.trim();if(!p)return;$('le').textContent='रुको…';
@@ -72,11 +77,11 @@ $('go').onclick=()=>{const v=$('t').value.trim();if(v){$('t').value='';ask(v);}}
 const R=window.SpeechRecognition||window.webkitSpeechRecognition;
 $('g').onclick=()=>{
  if(!R){$('h').textContent='आवाज़ के लिए Chrome में खोलिए, या लिखकर पूछिए';return;}
- if(busy)return;busy=true;speechSynthesis.cancel();
+ if(busy)return;busy=true;speechSynthesis.cancel();fresh().catch(()=>{});
  const r=new R();r.lang='hi-IN';$('h').textContent='सुन रहा हूँ…';
  r.onresult=e=>ask(e.results[0][0].transcript);
  r.onerror=e=>{r.err=e.error==='not-allowed'?'माइक की इजाज़त दीजिए':e.error==='network'?'इंटरनेट जाँचिए':'सुनाई नहीं दिया, दोबारा दबाइए'};
  r.onend=()=>{busy=false;$('h').textContent=r.err||'गोला दबाओ और पूछो'};
  r.start();};
-if(pin){$('login').hidden=true;$('main').hidden=false;}
+if(pin){$('login').hidden=true;$('main').hidden=false;fresh().catch(()=>{});}
 </script></html>
