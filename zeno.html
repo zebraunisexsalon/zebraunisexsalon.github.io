@@ -1,0 +1,82 @@
+<!doctype html><html lang="hi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zeno</title><link rel="manifest" href="zeno.webmanifest"><meta name="theme-color" content="#0e0d12">
+<style>body{margin:0 auto;max-width:520px;background:#0e0d12;color:#fff;font-family:'Noto Sans Devanagari',sans-serif;text-align:center;padding:16px}
+h1{margin:4px 0 0;font-size:26px;letter-spacing:2px}.s{color:#c9b8ff}button{font:inherit;color:#fff;background:#211f2e;border:2px solid #7b3fe4;border-radius:12px;padding:9px 12px;margin:4px;font-size:17px}
+#g{background:none;border:0;padding:0;margin:0;width:min(85vw,400px)}#g img{width:100%}#g i{display:block;margin:20px auto;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#8f5be8,#3c0d8f);box-shadow:0 0 50px #5a22b0}#h{color:#bbb;font-size:20px}
+.q,.a{margin:12px 0;border-radius:14px;padding:14px;font-size:21px}.q{background:#3b1a73;margin-left:40px;text-align:right}.a{background:#211f2e;border:2px solid #7b3fe4;margin-right:40px;text-align:left}
+input{font:inherit;font-size:18px;background:#1d1b30;color:#fff;border:1px solid #4b3a8f;border-radius:10px;padding:10px;width:62%}[hidden]{display:none!important}</style>
+<h1>ZEBRA SALON</h1><div class="s">ज़ेनो</div>
+<div id="login"><p>मास्टर PIN डालो</p><input id="pin" type="password" inputmode="numeric" autocomplete="off"><button id="in">खोलो</button><p id="le"></p></div>
+<div id="main" hidden>
+<button id="g" aria-label="पूछो"><img src="zeno-gola.gif" alt="" onerror="this.outerHTML='<i></i>'"></button>
+<div id="h">गोला दबाओ और पूछो</div><div class="q" id="q" hidden></div><div class="a" id="a" hidden></div>
+<div><button id="rep">🔁 दोबारा सुनाओ</button><button id="stop">⏹ चुप</button><button id="mute">🔊 आवाज़ चालू</button></div>
+<div id="chips"></div>
+<p><input id="t" placeholder="या लिखकर पूछो"><button id="go">पूछो</button></p>
+<button id="out">PIN हटाओ</button></div>
+<script>
+const API='https://script.google.com/macros/s/AKfycbyKCoqyqKTcFmgmT1-FKg4zLCqAOKNrc0blLnK-HB0P1qtNSC4JfAf4eszd5YY7txCWdg/exec';
+const NAMES={'Ajay':['अजय','ajay'],'Durgesh':['दुर्गेश','durgesh'],'S.K':['एस के','एसके','s k','s.k','sk'],'B.S':['बी एस','बीएस','b s','b.s','bs'],'Shubham':['शुभम','shubham'],'Sarika':['सारिका','sarika'],'Roshan Ramteke':['रोशन','roshan','मेरा','मेरे'],'Kunal':['कुणाल','कुनाल','kunal'],'A. Gaikwad':['गायकवाड़','गायकवाड','gaikwad'],'Sandeep':['संदीप','sandeep'],'Shravan':['श्रवण','श्रावण','shravan']};
+const get=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const $=i=>document.getElementById(i);
+let pin=get('zpin'),last='',muted=get('zmute')==='1',busy=false;
+async function load(p){
+ const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},credentials:'omit',body:JSON.stringify({a:'zeno',p:p})});
+ return r.json();}
+const word=(t,w)=>(' '+t+' ').includes(' '+w+' ');
+const has=(t,w)=>w.some(x=>t.includes(x));
+const hi=n=>NAMES[n]?NAMES[n][0]:n;const list=a=>a.join(', ')||'कोई नहीं';
+function answer(q,D){
+ const t=q.toLowerCase().replace(/[?,।!]/g,' ').replace(/\s+/g,' ').trim();
+ const name=Object.keys(NAMES).find(n=>NAMES[n].some(x=>word(t,x)));
+ const s=name&&(D.staff.find(x=>x.name===name)||{total:0,count:0,month:0});
+ const say=name?NAMES[name][0]:'';
+ const month=has(t,['महीने','महीना','month']);
+ if(has(t,['कल ','परसों','पिछले'])||t.startsWith('कल')) return 'अभी मैं सिर्फ़ आज और इस महीने का हिसाब बता सकता हूँ।';
+ if(has(t,['खर्च','kharch'])) return `आज का खर्च ${D.exp} रुपये।`;
+ if(has(t,['एडवांस','advance'])){
+  if(name){const a=D.adv.find(x=>x.name===name)||{today:0,month:0,wait:0};return `${say} का एडवांस: आज ${a.today}, इस महीने ${a.month} रुपये।`+(a.wait?` ${a.wait} रुपये देना बाकी है।`:'');}
+  const w=D.adv.filter(x=>x.wait).map(x=>`${hi(x.name)} ${x.wait}`);
+  return `आज का कुल एडवांस ${D.adv.reduce((n,x)=>n+x.today,0)} रुपये।`+(w.length?` देना बाकी: ${list(w)}।`:'');}
+ if(has(t,['कौन','हाज़िरी','हाजिरी','attendance'])&&has(t,['आया','आए','ऑफ','हाज़िरी','हाजिरी','attendance','छुट्टी'])){
+  const n=f=>list(D.att.filter(f).map(x=>hi(x.name)));
+  return `आए हैं: ${n(x=>x.here)}। ऑफ: ${n(x=>!x.here&&!x.wait)}। अभी नहीं आए: ${n(x=>!x.here&&x.wait)}।`;}
+ if(name) return month?`${say} का इस महीने का काम ${s.month} रुपये।`:`${say} के आज ${s.count} क्लाइंट, कुल ${s.total} रुपये।`;
+ const m=t.match(/(\S+) (?:का|के) (?:आज (?:का )?)?(?:कितना )?काम/);
+ if(m&&!['आज','दुकान','सब','सबका','ज़ेनो','जेनो'].includes(m[1])) return 'नाम समझ नहीं आया। दोबारा पूछिए।';
+ if(month) return 'पूरी दुकान का महीना अभी नहीं बता सकता। लड़के का नाम लेकर पूछिए।';
+ if(has(t,['कैश','cash'])) return `आज कैश ${D.cash} रुपये।`;
+ if(has(t,['पेटीएम','paytm','फोनपे','फ़ोनपे','phonepe'])) return `आज पेटीएम ${D.paytm} रुपये।`;
+ if(has(t,['कार्ड से','card'])) return `आज कार्ड से ${D.card} रुपये।`;
+ if(has(t,['टोटल','total','बिज़नेस','बिजनेस','कमाई','क्लाइंट','आज का काम','आज का हिसाब'])) return `आज के कुल ${D.count} क्लाइंट, टोटल ${D.total} रुपये।`;
+ return 'समझ नहीं आया। नीचे के बटन वाले सवाल पूछ सकते हैं।';
+}
+function speak(x){speechSynthesis.cancel();if(muted||!x)return;const u=new SpeechSynthesisUtterance(x);u.lang='hi-IN';speechSynthesis.speak(u);}
+function out(msg){set('zpin','');pin='';last='';speechSynthesis.cancel();$('main').hidden=true;$('login').hidden=false;$('le').textContent=msg||'';}
+async function ask(q){
+ $('q').textContent=q;$('q').hidden=$('a').hidden=false;$('a').textContent='देख रहा हूँ…';
+ try{const D=await load(pin);
+  if(!D.ok){if(String(D.e).includes('PIN'))return out(D.e);last=D.e||'हिसाब नहीं मिला।';}else last=answer(q,D);
+ }catch(e){last='हिसाब नहीं मिला। इंटरनेट जाँचिए।';}
+ $('a').textContent=last;speak(last);}
+$('in').onclick=async()=>{const p=$('pin').value.trim();if(!p)return;$('le').textContent='रुको…';
+ try{const D=await load(p);if(!D.ok){$('le').textContent=D.e;return;}pin=p;set('zpin',p);$('pin').value='';$('le').textContent='';$('login').hidden=true;$('main').hidden=false;}
+ catch(e){$('le').textContent='इंटरनेट जाँचिए';}};
+$('out').onclick=()=>out();
+$('rep').onclick=()=>speak(last);
+$('stop').onclick=()=>speechSynthesis.cancel();
+const mt=()=>$('mute').textContent=muted?'🔇 आवाज़ बंद':'🔊 आवाज़ चालू';mt();
+$('mute').onclick=()=>{muted=!muted;set('zmute',muted?'1':'0');mt();if(muted)speechSynthesis.cancel();};
+['आज का टोटल','अजय का काम','कौन आया कौन ऑफ','आज का खर्च','आज का एडवांस','आज कैश कितना'].forEach(x=>{const b=document.createElement('button');b.textContent=x;b.onclick=()=>ask(x);$('chips').appendChild(b);});
+$('go').onclick=()=>{const v=$('t').value.trim();if(v){$('t').value='';ask(v);}};
+const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+$('g').onclick=()=>{
+ if(!R){$('h').textContent='आवाज़ के लिए Chrome में खोलिए, या लिखकर पूछिए';return;}
+ if(busy)return;busy=true;speechSynthesis.cancel();
+ const r=new R();r.lang='hi-IN';$('h').textContent='सुन रहा हूँ…';
+ r.onresult=e=>ask(e.results[0][0].transcript);
+ r.onerror=e=>{r.err=e.error==='not-allowed'?'माइक की इजाज़त दीजिए':e.error==='network'?'इंटरनेट जाँचिए':'सुनाई नहीं दिया, दोबारा दबाइए'};
+ r.onend=()=>{busy=false;$('h').textContent=r.err||'गोला दबाओ और पूछो'};
+ r.start();};
+if(pin){$('login').hidden=true;$('main').hidden=false;}
+</script></html>
