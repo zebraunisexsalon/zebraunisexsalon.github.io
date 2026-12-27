@@ -3,19 +3,20 @@ var API='https://script.google.com/macros/s/AKfycbyKCoqyqKTcFmgmT1-FKg4zLCqAOKNr
 var LS='zpin_'+KEY,pin='',rid='',busy=false;
 try{pin=localStorage.getItem(LS)||'';}catch(e){}
 var a=document.getElementById('a');
+var AS='',INSIDE=null,ADVI=null,ADVB=['Ajay','Durgesh','S.K','Shubham','B.S'];
 var SVC=['कटिंग','दाढ़ी / शेव','ट्रिमिंग','हेयर वॉश','कलर','स्पा','फेशियल','मसाज','अन्य'];
 var ERR={pin:'PIN गलत है',lock:'बहुत गलत कोशिश। 15 मिनट रुको',shut:'रात का ताला लगा है। सर से बोलो',bad:'कोई खाना खाली या गलत है',err:'दिक्कत हुई, मालिक को बताओ'};
 function $(i){return document.getElementById(i);}
-function show(s){a.innerHTML='<header style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:16px 14px"><b style="font-size:17px;letter-spacing:2px;text-align:left">ZEBRA UNISEX SALON</b><span style="white-space:nowrap;background:#ffd23f;color:#111;border-radius:20px;padding:5px 14px;font-size:17px">'+STAFF+'</span></header><main>'+s+'</main>';window.scrollTo(0,0);}
+function show(s){a.innerHTML='<header style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:16px 14px"><b style="font-size:17px;letter-spacing:2px;text-align:left">ZEBRA UNISEX SALON</b><span style="white-space:nowrap;background:#ffd23f;color:#111;border-radius:20px;padding:5px 14px;font-size:17px">'+(AS||STAFF)+'</span></header><main>'+(INSIDE?'<div style="text-align:left"><button id="bk" type="button" style="background:#333;color:#fff;border:0;border-radius:10px;padding:10px 18px;font-weight:800;font-size:16px;margin-bottom:10px">⬅ वापस</button></div>':'')+s+'</main>';if($('bk'))$('bk').onclick=function(){if(!busy)INSIDE();};window.scrollTo(0,0);}
 function say(t){$('er').textContent=t;$('er').scrollIntoView({block:'nearest'});}
-function call(q){q.s=STAFF;return fetch(API,{method:'POST',body:JSON.stringify(q),headers:{'Content-Type':'text/plain;charset=utf-8'},credentials:'omit'}).then(function(r){return r.json();});}
+function call(q){q.s=STAFF;if(AS&&q.a==='add')q.as=AS;return fetch(API,{method:'POST',body:JSON.stringify(q),headers:{'Content-Type':'text/plain;charset=utf-8'},credentials:'omit'}).then(function(r){return r.json();});}
 function wait(b,on,t){busy=on;b.disabled=on;b.textContent=on?'रुको...':t;}
 function setup(msg){
  show('<div style="margin-top:56px;font-size:22px;font-weight:800;letter-spacing:3px">ZEBRA UNISEX SALON</div><div style="font-size:30px;font-weight:900;color:#ffd23f;margin-top:10px">'+STAFF+'</div><p style="color:#bbb">PIN डालो</p><div style="display:flex;gap:6px"><input id="p" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="PIN" style="flex:1;min-width:0"><button id="ok" class="go" style="width:auto;margin:0;padding:0 20px;font-size:17px;white-space:nowrap">चालू करो</button></div><div id="er"></div>');
  document.querySelector('header').style.display='none';
  if(msg)say(msg);
  $('ok').onclick=function(){var v=$('p').value.trim(),b=this;if(busy)return;if(v.length!==4){say('4 अंक डालो');return;}wait(b,true);
-  call({a:'check',p:v}).then(function(r){wait(b,false,'चालू करो');if(!r.ok){say(ERR[r.e]||ERR.err);return;}pin=v;try{localStorage.setItem(LS,v);}catch(e){}form();}).catch(function(){wait(b,false,'चालू करो');say('इंटरनेट देखो, फिर दबाओ');});};
+  call({a:'check',p:v}).then(function(r){wait(b,false,'चालू करो');if(!r.ok){say(ERR[r.e]||ERR.err);return;}pin=v;try{localStorage.setItem(LS,v);}catch(e){}home();}).catch(function(){wait(b,false,'चालू करो');say('इंटरनेट देखो, फिर दबाओ');});};
 }
 function chips(n,list,type){return '<div class="ch">'+list.map(function(x){return '<label><input type="'+type+'" name="'+n+'" value="'+x+'"><span>'+x+'</span></label>';}).join('')+'</div>';}
 var PAIRS={CP:['Cash','Paytm'],CK:['Cash','Card'],PK:['Paytm','Card']},HI={Cash:['💵','#38ef7d'],Paytm:['📱','#6dd5ed'],Card:['💳','#d0b0ff']},pair='',typed=1;
@@ -37,21 +38,63 @@ function shut(){
 var lg=null;
 var BIG='background:linear-gradient(135deg,#0b6b4f,#38ef7d);color:#fff;border:0;border-radius:18px;width:100%;font-weight:900;text-shadow:0 1px 3px rgba(0,0,0,.45);font-family:inherit';
 var RED=BIG.replace('#0b6b4f,#38ef7d','#7a1010,#ef473a');
+function home(){if(KEY==='roshan')pick();else form();}
+function open_(){if(KEY==='kunal')menu();else draw();}
+function pick(){
+ AS='';INSIDE=null;
+ var B='width:100%;border:0;border-radius:18px;padding:34px 10px;margin-top:18px;font-size:30px;font-weight:900;font-family:inherit;';
+ show('<h1 style="margin-top:40px">किसकी एंट्री?</h1><button type="button" id="p0" style="'+B+'background:linear-gradient(135deg,#0b6b4f,#38ef7d);color:#fff">Roshan</button><button type="button" id="p1" style="'+B+'background:linear-gradient(135deg,#4b1d95,#8e44ec);color:#fff">Sandeep</button><button type="button" id="p2" style="'+B+'background:linear-gradient(135deg,#f7b500,#ffe259);color:#221a00">Shravan</button>');
+ $('p0').onclick=function(){AS='';INSIDE=pick;form();};
+ $('p1').onclick=function(){AS='Sandeep';INSIDE=pick;lg=null;draw();};
+ $('p2').onclick=function(){AS='Shravan';INSIDE=pick;lg=null;draw();};
+}
+function menu(){
+ INSIDE=null;
+ var B='width:100%;border:0;border-radius:18px;padding:44px 10px;margin-top:18px;font-size:30px;font-weight:900;color:#fff;font-family:inherit;';
+ show('<button type="button" id="m1" style="'+B+'background:linear-gradient(135deg,#7f00ff,#e100ff)">✂️ मेरा काम</button><button type="button" id="m2" style="'+B+'background:linear-gradient(135deg,#125a94,#0d9f96)">📦 प्रोडक्ट</button><div id="er"></div>');
+ if(lg&&lg.i)logoutButton();
+ $('m1').onclick=function(){INSIDE=menu;draw();};
+ $('m2').onclick=function(){INSIDE=menu;product();};
+}
+function product(){
+ var id=Date.now()+'-'+Math.random().toString(36).slice(2);
+ show('<h1>📦 प्रोडक्ट</h1><h2>सामान (English में लिखो)</h2><textarea id="it" rows="6" maxlength="300" style="width:100%;font-size:20px;border-radius:12px;border:2px solid #4b3a8f;background:#1d1b30;color:#fff;padding:12px;font-family:inherit"></textarea><h2>कुल रकम ₹</h2>'+num('pamt')+'<button id="ok" class="go">भेजो</button><div id="er"></div>');
+ $('ok').onclick=function(){var b=this,it=$('it').value.trim(),v=Number($('pamt').value);if(busy)return;if(!it)return say('सामान लिखो');if(!(v>0))return say('कुल रकम डालो');wait(b,true);
+  call({a:'product',p:pin,id:id,item:it,amt:v}).then(function(r){wait(b,false,'भेजो');
+   if(!r.ok){if(r.e==='shut')return shut();return say(ERR[r.e]||ERR.err);}
+   show('<div class="ok">✓</div><h1>प्रोडक्ट पहुँच गया</h1><p>₹'+v+'</p><button id="nx" class="go">ठीक</button>');$('nx').onclick=menu;
+  }).catch(function(){wait(b,false,'भेजो');say('इंटरनेट देखो, फिर से भेजो');});};
+}
+function advBox(){
+ var er=$('er'),d=document.createElement('div');d.id='advb';d.style.cssText='margin-top:34px;border:2px solid #ffd23f;border-radius:14px;padding:12px';
+ function sum(){return 'इस महीने कुल: ₹'+ADVI.total+(ADVI.wait?'<div style="font-size:15px;color:#ffb74d">अभी बाकी: ₹'+ADVI.wait+'</div>':'');}
+ var box=function(id,t){return '<div style="flex:1;min-width:0"><div style="font-weight:800;margin-bottom:6px">'+t+' ₹</div><input id="'+id+'" type="number" inputmode="numeric" min="0" style="font-size:28px;font-weight:900"></div>';};
+ d.innerHTML='<div style="font-size:22px;font-weight:900;color:#ffd23f">एडवांस</div><div id="asum" style="font-weight:800;margin:6px 0 12px">'+sum()+'</div><div style="display:flex;gap:10px">'+box('ac','Cash')+box('ao','Online')+'</div><button id="advs" type="button" class="go">एडवांस भेजो</button><div id="aer" style="font-weight:800;margin-top:8px;color:#ff7b6b"></div>';
+ er.parentNode.insertBefore(d,er.nextSibling);
+ var aid=Date.now()+'-'+Math.random().toString(36).slice(2);
+ $('advs').onclick=function(){var b=this,c=Number($('ac').value||0),o=Number($('ao').value||0),m=$('aer');if(busy)return;m.style.color='#ff7b6b';
+  if(!(c+o>0)){m.textContent='रक़म डालो';return;}
+  wait(b,true);
+  call({a:'adv',p:pin,id:aid,cash:c,online:o}).then(function(r){wait(b,false,'एडवांस भेजो');
+   if(!r.ok){if(r.e==='shut')return shut();m.textContent=ERR[r.e]||ERR.err;return;}
+   ADVI=r.adv;aid=Date.now()+'-'+Math.random().toString(36).slice(2);$('asum').innerHTML=sum();$('ac').value='';$('ao').value='';m.style.color='#38ef7d';m.textContent='✓ ₹'+(c+o)+' सर को पहुँच गया';
+  }).catch(function(){wait(b,false,'एडवांस भेजो');m.textContent='इंटरनेट देखो, फिर से भेजो';});};
+}
 function form(){
  show('<h1 style="margin-top:80px">रुको...</h1>');
  call({a:'check',p:pin}).then(function(r){
-  lg=r.ok&&r['in']!==undefined?{i:r['in'],o:r.out}:null;
+  lg=r.ok&&r['in']!==undefined?{i:r['in'],o:r.out}:null;ADVI=r.ok&&r.adv?r.adv:null;
   if(lg&&lg.o)return gone();
   if(r.ok&&r.shut)return shut();
   if(lg&&!lg.i)return loginScreen();
-  draw();
- }).catch(function(){lg=null;draw();});
+  open_();
+ }).catch(function(){lg=null;open_();});
 }
 function loginScreen(){
  show('<div style="margin-top:90px;font-size:22px;font-weight:800">सुप्रभात, '+STAFF+'</div><button id="li" style="'+BIG+';margin-top:28px;padding:56px 10px;font-size:34px">🟢 लॉगिन करो</button><p style="color:#bbb;margin-top:18px">लॉगिन के बाद ही एंट्री होगी</p><div id="er"></div>');
  $('li').onclick=function(){var b=this;if(busy)return;wait(b,true);
   call({a:'login',p:pin}).then(function(r){wait(b,false,'🟢 लॉगिन करो');if(!r.ok)return say(ERR[r.e]||ERR.err);
-   lg={i:r['in'],o:r.out};if(lg.o)return gone();if(r.shut)return shut();draw();
+   lg={i:r['in'],o:r.out};if(lg.o)return gone();if(r.shut)return shut();form();
   }).catch(function(){wait(b,false,'🟢 लॉगिन करो');say('इंटरनेट देखो, फिर दबाओ');});};
 }
 function gone(){
@@ -73,6 +116,7 @@ function draw(){
  document.querySelector('input[name="memb"][value="नहीं"]').checked=true;
  halfSetup();
  if(lg&&lg.i)logoutButton();
+ if(ADVI&&!AS&&ADVB.indexOf(STAFF)>=0)advBox();
  a.onchange=function(){if($('half'))$('half').hidden=picked('mode')[0]!=='आधा-आधा';if($('mem'))$('mem').hidden=picked('memb')[0]!=='हाँ';};
  if(old){$('code').value=old;$('code').hidden=true;$('cv').textContent=old;$('cs').hidden=false;}
  $('ch').onclick=function(){$('cs').hidden=true;$('code').hidden=false;$('code').value='';$('code').focus();};
@@ -99,7 +143,7 @@ function draw(){
 function done(r,total){
  show('<div class="ok">✓</div><h1>एंट्री पहुँच गई</h1><p class="no"></p><button id="nx" class="go">नई एंट्री</button>');
  document.querySelector('.no').textContent=r.no+'  ·  ₹'+total+(r.card?'  ·  कार्ड '+r.card:'');
- $('nx').onclick=form;
+ $('nx').onclick=AS?draw:form;
 }
-if(pin)form();else setup();
+if(pin)home();else setup();
 })();
