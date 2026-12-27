@@ -8,6 +8,7 @@ input{font:inherit;font-size:18px;background:#1d1b30;color:#fff;border:1px solid
 :root{--rb:linear-gradient(90deg,#ff3d9a,#ffc42e,#00c4f0,#8a4dff,#ff3d9a)}
 button,.a{border:2px solid #ff3d9a}
 #g{background:none;border:0}
+#yn button{font-size:24px;padding:14px 26px;margin:6px}#yes{background:#14803c;border-color:#3ddc84}#no{background:#8d1626;border-color:#ff6b7a}
 input{border:2px solid #ff3d9a}
 .q{background:linear-gradient(100deg,#b0246f,#2a5fb8)}
 .s{color:#ff9ccb}
@@ -19,6 +20,7 @@ body{padding-top:58px}
 <div id="main" hidden>
 <button id="g" aria-label="पूछो"><img src="zeno-gola.webp" alt="" onerror="this.outerHTML='<i></i>'"></button>
 <div id="h">गोला दबाओ और पूछो</div><div class="q" id="q" hidden></div><div class="a" id="a" hidden></div>
+<div id="yn" hidden=""><button id="yes">✅ हाँ</button><button id="no">❌ नहीं</button></div>
 <div><button id="rep">🔁 दोबारा सुनाओ</button><button id="stop">⏹ चुप</button><button id="mute">🔊 आवाज़ चालू</button></div>
 <div id="chips"></div>
 <p><input id="t" placeholder="या लिखकर पूछो"><button id="go">पूछो</button></p>
@@ -41,7 +43,8 @@ const INI=[['bsx',new RegExp('(^|\\s)(?:(?:बी|वी|बि|b|v)\\s*(?:ए�
 const ini=t=>INI.reduce((x,[k,r])=>x.replace(r,'$1'+k+' '),t).replace(/\s+/g,' ').trim();
 const key=n=>n.toLowerCase().replace(/[.\s]/g,'');const who=(l,n)=>l.find(x=>key(x.name)===key(n));
 const findName=t=>/(^| )bsx( |$)/.test(t)?'B.S':/(^| )skx( |$)/.test(t)?'S.K':Object.keys(NAMES).find(n=>NAMES[n].some(x=>word(t,x)));
-const clean=q=>ini(q.toLowerCase().replace(/[?,।!.]/g,' ').replace(/\s+/g,' ').trim());
+const fixName=q=>q.replace(/(जेनू|जेनु|जीनो|जेनो|ज़ेनू|जीनू)/g,'ज़ेनो');
+const clean=q=>ini(fixName(q).toLowerCase().replace(/(\d),(?=\d)/g,'$1').replace(/[?,।!.]/g,' ').replace(/\s+/g,' ').trim());
 function answer(q,D){
  const t=clean(q);
  const name=findName(t);
@@ -67,19 +70,128 @@ function answer(q,D){
  if(has(t,['टोटल','total','बिज़नेस','बिजनेस','कमाई','क्लाइंट','आज का काम','आज का हिसाब'])) return `आज के कुल ${D.count} क्लाइंट, टोटल ${D.total} रुपये।`;
  return 'समझ नहीं आया। नीचे के बटन वाले सवाल पूछ सकते हैं।';
 }
+/* ===== Zeno के हुक्म: पहले पूछो, हाँ पर ही लिखो ===== */
+const YES=['हाँ','हां','हा','हाँ जी','हां जी','जी','जी हाँ','जी हां','yes','ok','ओके','ठीक','ठीक है','कर दो','हाँ कर दो','हां कर दो','लिख दो','हाँ लिख दो','पक्का'];
+const NO=['नहीं','नही','ना','no','रहने दो','मत करो','नहीं रहने दो','कैंसल','रद्द','रुको'];
+const NUM={'एक':1,'दो':2,'तीन':3,'चार':4,'पांच':5,'पाँच':5,'छह':6,'छः':6,'सात':7,'आठ':8,'नौ':9,'दस':10,'पंद्रह':15,'बीस':20,'पच्चीस':25,'तीस':30,'चालीस':40,'पचास':50,'साठ':60,'सत्तर':70,'अस्सी':80,'नब्बे':90,'डेढ़':1.5,'ढाई':2.5};
+const UNIT={'सौ':100,'हज़ार':1000,'हजार':1000};
+/* वाक्य से रक़में निकालो: 500, 1,500, दो हज़ार, दो हज़ार पांच सौ */
+function amounts(t){
+ const w=t.replace(/(\d),(?=\d)/g,'$1').replace(/₹/g,' ').replace(/(\d)([^\d\s.])/g,'$1 $2').split(/\s+/).filter(Boolean);
+ const out=[];let sum=0,cur=null,from=-1;
+ const flush=to=>{if(from>=0){out.push({v:sum+(cur||0),from,to});}sum=0;cur=null;from=-1;};
+ w.forEach((x,i)=>{
+  const n=/^\d+(\.\d+)?$/.test(x)?Number(x):NUM[x];
+  if(UNIT[x]){if(from<0)from=i;sum+=(cur===null?1:cur)*UNIT[x];cur=null;}
+  else if(n!==undefined&&!(x==='दो'&&!UNIT[w[i+1]])){if(cur!==null)flush(i);if(from<0)from=i;cur=n;}
+  else flush(i);
+ });
+ flush(w.length);return {w,list:out};
+}
+const DO=/(लगा|लगाओ|लगाना|लगाइए|करो|कर दो|करना|कीजिए|लिख|जोड़|खोल|बंद|चालू|डाल|चढ़ा|दिया|दिए|दे दो| दो$|दीजिए|मिला)/;
+const ASK=/(कितना|कितनी|कितने|कौन|क्या|बताओ|बताइए|दिखाओ)/;
+const STOPW=['रुपये','रुपया','रुपए','रूपये','rs','का','की','के','लिए','वाला','को','में','से','पर','आज','खर्च','खर्चा','kharch','लिखो','लिख','दो','करो','कर','लगाओ','लगा','जोड़ो','जोड़','डालो','डाल','दीजिए','दिया','हुआ','है','ज़ेनो','एक','कैश','cash','ऑनलाइन','online'];
+let pend=null;
+const newId=()=>'z'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+/* नतीजा: null = हुक्म नहीं, सवाल है | {say} = सिर्फ़ जवाब | {say,cmd} = पूछो | {say,call} */
+function command(q,D){
+ const t=clean(q);
+ const names=Object.keys(NAMES).filter(n=>n==='S.K'?/(^| )skx( |$)/.test(t)||NAMES[n].some(x=>word(t,x)):n==='B.S'?/(^| )bsx( |$)/.test(t)||NAMES[n].some(x=>word(t,x)):NAMES[n].some(x=>word(t,x)));
+ const call=/(कॉल|काल|call)(?!र)/.test(t)||/(फ़ोन|फोन) (लगा|करो|कर दो|मिला)/.test(t);
+ const isAdv=has(t,['एडवांस','advance']),isExp=has(t,['खर्च','kharch']);
+ const night=has(t,['रात']),login=has(t,['लॉगिन','लॉग इन','login']);
+ const off=/(^| )(ऑफ|ऑफ़|off|छुट्टी)( |$)/.test(t),came=/(^| )(आया|आई|आ गया|आ गई|हाज़िरी|हाजिरी|प्रेजेंट)( |$)/.test(t);
+ const acting=DO.test(t)&&!ASK.test(t);
+ const undo=has(t,['हटा','घटा','काट','कैंसल']);
+ if(!call&&!acting&&!(undo&&!ASK.test(t)))return null;
+ if(!(call||isAdv||isExp||night||login||off||came))return null;
+ const who1=()=>names.length===1?names[0]:null;
+ const need=names.length>1?'एक बार में एक ही नाम बोलिए।':'किसका? नाम के साथ दोबारा बोलिए।';
+ const n=who1(),s=n?hi(n):'';
+ /* आज के अलावा कोई दिन, या हटाना/घटाना: ज़ेनो नहीं करेगा */
+ if(!call&&/(^| )(कल|परसों|परसो|पिछले|अगले|तारीख|तारीख़)( |$)/.test(t))return {say:'ज़ेनो सिर्फ़ आज का लिखता है। दूसरे दिन के लिए मास्टर ऐप खोलिए।'};
+ if(!call&&(has(t,['हटा','कैंसल','रद्द','वापस','वापिस','घटा','काट','कम कर'])||/(^| )मत( |$)/.test(t)||(off&&has(t,['बंद','खत्म','ख़त्म']))))return {say:'हटाना या घटाना ज़ेनो से नहीं होता। मास्टर ऐप में सुधार कीजिए।'};
+ if(call){
+  if(!n)return {say:need};
+  const p=(D.ph||{})[n];
+  return p?{say:`${s} को कॉल लगाऊँ?`,call:p,name:s}:{say:`${s} का मोबाइल नंबर शीट में नहीं है।`};
+ }
+ const am=amounts(t);
+ const money=()=>{
+  if(am.list.length!==1)return null;const v=am.list[0].v;return Number.isInteger(v)&&v>0&&v<=100000?v:null;};
+ if(isAdv){
+  if(!n)return {say:need};
+  const v=money();if(!v)return {say:'रक़म एक ही बार साफ़ बोलिए। जैसे: अजय को 500 एडवांस कैश दो।'};
+  const on=has(t,['ऑनलाइन','online','पेटीएम','paytm','फोनपे','फ़ोनपे','phonepe','गूगल पे','upi','यूपीआई']),ca=has(t,['कैश','cash','नकद']);
+  if(on===ca)return {say:`${v} रुपये कैश या ऑनलाइन? जैसे: ${s} को ${v} एडवांस कैश दो।`};
+  return {say:`${s} को ${v} रुपये ${on?'ऑनलाइन':'कैश'} एडवांस लिख दूँ?`,cmd:{kind:'advadd',staff:n,cash:on?0:v,online:on?v:0}};
+ }
+ if(isExp){
+  const v=money();if(!v)return {say:'रक़म एक ही बार साफ़ बोलिए। जैसे: चाय का 50 रुपये खर्च लिखो।'};
+  const a=am.list[0];
+  const note=am.w.filter((x,i)=>(i<a.from||i>=a.to)&&!STOPW.includes(x)&&!/^(₹|रु\.?)$/.test(x)).join(' ');
+  return {say:`${note?note+' का ':''}${v} रुपये खर्च लिख दूँ?`,cmd:{kind:'exp',amt:v,note}};
+ }
+ if(night){
+  if(!n)return {say:need};
+  if(!(D.att||[]).some(a=>key(a.name)===key(n)))return {say:`${s} की रात की एंट्री नहीं होती।`};
+  const shut=has(t,['बंद']);
+  return {say:shut?`${s} की रात की एंट्री बंद कर दूँ?`:`${s} की रात की एंट्री खोल दूँ?`,cmd:{kind:shut?'lock':'unlock',staff:n}};
+ }
+ if(login){
+  if(!n)return {say:need};
+  if(!(D.att||[]).some(a=>key(a.name)===key(n)))return {say:`${s} का लॉगिन नहीं होता।`};
+  return {say:`${s} का लॉगिन दोबारा चालू कर दूँ?`,cmd:{kind:'relogin',staff:n}};
+ }
+ if(!n)return {say:need};
+ if(!(D.att||[]).some(a=>key(a.name)===key(n)))return {say:`${s} की हाज़िरी नहीं लगती।`};
+ if(/(नहीं आया|नहीं आई)/.test(t)||off)return {say:`${s} को आज ऑफ लगाऊँ?`,cmd:{kind:'att',staff:n,state:'छुट्टी'}};
+ return {say:`${s} को आज आया लगाऊँ?`,cmd:{kind:'att',staff:n,state:'आया'}};
+}
 speechSynthesis.getVoices();
 function speak(x){speechSynthesis.cancel();if(muted||!x)return;const u=new SpeechSynthesisUtterance(x);u.lang='hi-IN';
  const v=speechSynthesis.getVoices().find(v=>/^hi/i.test(v.lang)&&/x-hi[de]|hemant|madhur|\bmale/i.test(v.name+' '+v.voiceURI));
  if(v)u.voice=v;u.pitch=v?1:0.7;u.rate=1.25;speechSynthesis.speak(u);}
-function out(msg){pre=null;set('zpin','');pin='';last='';speechSynthesis.cancel();$('main').hidden=true;$('login').hidden=false;$('le').textContent=msg||'';}
+function out(msg){pend=null;$('yn').hidden=true;pre=null;set('zpin','');pin='';last='';speechSynthesis.cancel();$('main').hidden=true;$('login').hidden=false;$('le').textContent=msg||'';}
 let pre=null,preAt=0;
 function fresh(){if(!pre||Date.now()-preAt>20000){preAt=Date.now();pre=load(pin);pre.catch(()=>{pre=null});}return pre;}
+async function send(body){
+ const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},credentials:'omit',body:JSON.stringify(body)});return r.json();}
+function show(x){last=x;$('a').textContent=x;speak(x);}
+function hide(){pend=null;$('yn').hidden=true;$('yes').textContent='✅ हाँ';}
+function offer(c){pend=c;pend.at=Date.now();$('yn').hidden=false;$('yes').textContent=c.call?'📞 कॉल करो':'✅ हाँ';}
+async function yes(){
+ const p=pend;if(!p)return;hide();
+ if(Date.now()-p.at>60000)return show('देर हो गई, हुक्म दोबारा बोलिए।');
+ if(p.call){show(`${p.name} को कॉल लगा रहा हूँ।`);location.href='tel:+91'+p.call;offer(p);return;}
+ $('a').textContent='लिख रहा हूँ…';
+ const body={a:'zeno',p:pin,cmd:Object.assign({id:p.id},p.cmd)};
+ try{const r=await send(body);pre=null;
+  if(!r.ok){if(String(r.e).includes('PIN'))return out(r.e);return show(r.e||'नहीं हो पाया।');}
+  show(r.msg+'।');
+ }catch(e){offer(p);show('पक्का नहीं कि लिखा गया। इंटरनेट देखकर फिर हाँ दबाइए, दो बार नहीं लिखेगा।');}
+}
+function no(){if(!pend)return;hide();show('ठीक है, कुछ नहीं लिखा।');}
+let turnNo=0;
 async function ask(q){
- $('q').textContent=q;$('q').hidden=$('a').hidden=false;$('a').textContent='देख रहा हूँ…';
+ const my=++turnNo;
+ q=fixName(q);$('q').textContent=q;$('q').hidden=$('a').hidden=false;
+ if(pend){const t=clean(q).replace(/^ज़ेनो | ज़ेनो$/g,'');if(YES.includes(t))return yes();if(NO.includes(t))return no();hide();}
+ $('a').textContent='देख रहा हूँ…';
  try{const D=await fresh();
-  if(!D.ok){pre=null;if(String(D.e).includes('PIN'))return out(D.e);last=D.e||'हिसाब नहीं मिला।';}else last=answer(q,D);
- }catch(e){last='हिसाब नहीं मिला। इंटरनेट जाँचिए।';}
- $('a').textContent=last;speak(last);}
+  if(my!==turnNo)return;
+  if(!D.ok){pre=null;if(String(D.e).includes('PIN'))return out(D.e);return show(D.e||'हिसाब नहीं मिला।');}
+  const c=command(q,D);
+  if(!c)return show(answer(q,D));
+  if(c.call&&window.ZenoNative){
+   if(!window.ZenoCall)return show('कॉल के लिए नया ज़ेनो ऐप डाउनलोड कीजिए।');
+   show(`${c.name} को कॉल लगा रहा हूँ।`);setTimeout(()=>{if(my===turnNo)location.href='tel:+91'+c.call;},1500);return;}
+  if(c.cmd||c.call){c.id=newId();offer(c);}
+  show(c.say);
+ }catch(e){show('हिसाब नहीं मिला। इंटरनेट जाँचिए।');}
+}
+$('yes').onclick=yes;$('no').onclick=no;
+$('stop').addEventListener('click',()=>turnNo++);
 $('in').onclick=async()=>{const p=$('pin').value.trim();if(!p)return;$('le').textContent='रुको…';
  try{const D=await load(p);if(!D.ok){$('le').textContent=D.e;return;}pin=p;set('zpin',p);$('pin').value='';$('le').textContent='';$('login').hidden=true;$('main').hidden=false;}
  catch(e){$('le').textContent='इंटरनेट जाँचिए';}};
@@ -88,7 +200,7 @@ $('rep').onclick=()=>speak(last);
 $('stop').onclick=()=>speechSynthesis.cancel();
 const mt=()=>$('mute').textContent=muted?'🔇 आवाज़ बंद':'🔊 आवाज़ चालू';mt();
 $('mute').onclick=()=>{muted=!muted;set('zmute',muted?'1':'0');mt();if(muted)speechSynthesis.cancel();};
-['आज का टोटल','अजय का काम','कौन आया कौन ऑफ','आज का खर्च','आज का एडवांस','आज कैश कितना'].forEach(x=>{const b=document.createElement('button');b.textContent=x;b.onclick=()=>ask(x);$('chips').appendChild(b);});
+['आज का टोटल','अजय का काम','कौन आया कौन ऑफ','आज का खर्च','आज का एडवांस','आज कैश कितना','अजय को ऑफ लगाओ','अजय को कॉल लगाओ'].forEach(x=>{const b=document.createElement('button');b.textContent=x;b.onclick=()=>ask(x);$('chips').appendChild(b);});
 $('go').onclick=()=>{const v=$('t').value.trim();if(v){$('t').value='';ask(v);}};
 const R=window.SpeechRecognition||window.webkitSpeechRecognition;
 $('g').onclick=()=>{
