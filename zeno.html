@@ -88,7 +88,7 @@ function amounts(t){
  });
  flush(w.length);return {w,list:out};
 }
-const DO=/(लगा|लगाओ|लगाना|लगाइए|करो|कर दो|करना|कीजिए|लिख|जोड़|खोल|बंद|चालू|डाल|चढ़ा|दिया|दिए|दे दो| दो$|दीजिए|मिला)/;
+const DO=/(बदल|सुधार|लगा|लगाओ|लगाना|लगाइए|करो|कर दो|करना|कीजिए|लिख|जोड़|खोल|बंद|चालू|डाल|चढ़ा|दिया|दिए|दे दो| दो$|दीजिए|मिला)/;
 const ASK=/(कितना|कितनी|कितने|कौन|क्या|बताओ|बताइए|दिखाओ)/;
 const STOPW=['रुपये','रुपया','रुपए','रूपये','rs','का','की','के','लिए','वाला','को','में','से','पर','आज','खर्च','खर्चा','kharch','लिखो','लिख','दो','करो','कर','लगाओ','लगा','जोड़ो','जोड़','डालो','डाल','दीजिए','दिया','हुआ','है','ज़ेनो','एक','कैश','cash','ऑनलाइन','online'];
 let pend=null;
@@ -97,20 +97,38 @@ const newId=()=>'z'+Date.now().toString(36)+Math.random().toString(36).slice(2,8
 function command(q,D){
  const t=clean(q);
  const names=Object.keys(NAMES).filter(n=>n==='S.K'?/(^| )skx( |$)/.test(t)||NAMES[n].some(x=>word(t,x)):n==='B.S'?/(^| )bsx( |$)/.test(t)||NAMES[n].some(x=>word(t,x)):NAMES[n].some(x=>word(t,x)));
- const call=/(कॉल|काल|call)(?!र)/.test(t)||/(फ़ोन|फोन) (लगा|करो|कर दो|मिला)/.test(t);
+ const call=/(^| )(कॉल|काल|call)(?!र)/.test(t)||/(फ़ोन|फोन) (लगा|करो|कर दो|मिला)/.test(t);
  const isAdv=has(t,['एडवांस','advance']),isExp=has(t,['खर्च','kharch']);
  const night=has(t,['रात']),login=has(t,['लॉगिन','लॉग इन','login']);
+ const half=has(t,['आधा दिन','आधे दिन','हाफ डे','half day']);
  const off=/(^| )(ऑफ|ऑफ़|off|छुट्टी)( |$)/.test(t),came=/(^| )(आया|आई|आ गया|आ गई|हाज़िरी|हाजिरी|प्रेजेंट)( |$)/.test(t);
  const acting=DO.test(t)&&!ASK.test(t);
  const undo=has(t,['हटा','घटा','काट','कैंसल']);
  if(!call&&!acting&&!(undo&&!ASK.test(t)))return null;
- if(!(call||isAdv||isExp||night||login||off||came))return null;
+ const lastOne=has(t,['आखिरी','आख़िरी','अंतिम','लास्ट','last','पिछली']);
+ const entryUndo=has(t,['एंट्री','entry'])&&!night&&!isAdv&&!isExp&&has(t,['रद्द','कैंसल','हटा','काट']);
+ if(!(call||isAdv||isExp||night||login||off||came||half||entryUndo))return null;
  const who1=()=>names.length===1?names[0]:null;
  const need=names.length>1?'एक बार में एक ही नाम बोलिए।':'किसका? नाम के साथ दोबारा बोलिए।';
  const n=who1(),s=n?hi(n):'';
  /* आज के अलावा कोई दिन, या हटाना/घटाना: ज़ेनो नहीं करेगा */
  if(!call&&/(^| )(कल|परसों|परसो|पिछले|अगले|तारीख|तारीख़)( |$)/.test(t))return {say:'ज़ेनो सिर्फ़ आज का लिखता है। दूसरे दिन के लिए मास्टर ऐप खोलिए।'};
- if(!call&&(has(t,['हटा','कैंसल','रद्द','वापस','वापिस','घटा','काट','कम कर'])||/(^| )मत( |$)/.test(t)||(off&&has(t,['बंद','खत्म','ख़त्म']))))return {say:'हटाना या घटाना ज़ेनो से नहीं होता। मास्टर ऐप में सुधार कीजिए।'};
+ const mine=o=>o&&o[Object.keys(o).find(k=>key(k)===key(n))];
+ if(!call&&entryUndo){
+  if(!n)return {say:need};
+  if(!lastOne)return {say:`सिर्फ़ आखिरी एंट्री रद्द होती है। बोलिए: ${s} की आखिरी एंट्री रद्द करो।`};
+  const e=mine(D.last);if(!e)return {say:`${s} की आज कोई एंट्री नहीं है।`};
+  return {say:`${s} की ${e.time?e.time+' बजे वाली ':''}${e.total} रुपये की आखिरी एंट्री रद्द कर दूँ?`,cmd:{kind:'status',no:e.no,ts:e.ts,status:'रद्द'}};
+ }
+ if(!call&&isAdv&&lastOne){
+  if(!n)return {say:need};
+  const am0=amounts(t),v=am0.list.length===1?am0.list[0].v:0;
+  const on=has(t,['ऑनलाइन','online','पेटीएम','paytm','फोनपे','फ़ोनपे','phonepe','गूगल पे','upi','यूपीआई']),ca=has(t,['कैश','cash','नकद']);
+  const a=mine(D.lastAdv);if(!a)return {say:`${s} का आज कोई एडवांस नहीं है।`};
+  if(!(Number.isInteger(v)&&v>0&&v<=100000)||on===ca)return {say:`नई रक़म और कैश या ऑनलाइन बोलिए। जैसे: ${s} का आखिरी एडवांस 300 कैश करो।`};
+  return {say:`${s} का आखिरी एडवांस ${a.amt} से बदलकर ${v} रुपये ${on?'ऑनलाइन':'कैश'} कर दूँ?`,cmd:{kind:'advfix',staff:n,row:a.row,old:a.amt,cash:on?0:v,online:on?v:0}};
+ }
+ if(!call&&(has(t,['हटा','निकाल','कैंसल','रद्द','वापस','वापिस','घटा','काट','कम कर'])||/(^| )मत( |$)/.test(t)||(off&&has(t,['बंद','खत्म','ख़त्म']))))return {say:'ज़ेनो से सिर्फ़ आखिरी एंट्री रद्द होती है और आखिरी एडवांस बदलता है। बाकी सुधार मास्टर ऐप में कीजिए।'};
  if(call){
   if(!n)return {say:need};
   const p=(D.ph||{})[n];
@@ -145,7 +163,8 @@ function command(q,D){
  }
  if(!n)return {say:need};
  if(!(D.att||[]).some(a=>key(a.name)===key(n)))return {say:`${s} की हाज़िरी नहीं लगती।`};
- if(/(नहीं आया|नहीं आई)/.test(t)||off)return {say:`${s} को आज ऑफ लगाऊँ?`,cmd:{kind:'att',staff:n,state:'छुट्टी'}};
+ if(half)return {say:`${s} को आज आधा दिन लगाऊँ?`,cmd:{kind:'att',staff:n,state:'आधा दिन'}};
+ if(/(नहीं आया|नहीं आई)/.test(t)||off)return {say:`${s} को आज ऑफ लगाऊँ? उसका लॉगिन और एंट्री बंद हो जाएगी।`,cmd:{kind:'att',staff:n,state:'छुट्टी'}};
  return {say:`${s} को आज आया लगाऊँ?`,cmd:{kind:'att',staff:n,state:'आया'}};
 }
 speechSynthesis.getVoices();
