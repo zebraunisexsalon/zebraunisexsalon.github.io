@@ -27,7 +27,7 @@ body{padding-top:58px}
 <button id="out">PIN हटाओ</button></div>
 <script>
 const API='https://script.google.com/macros/s/AKfycbyKCoqyqKTcFmgmT1-FKg4zLCqAOKNrc0blLnK-HB0P1qtNSC4JfAf4eszd5YY7txCWdg/exec';
-const NAMES={'Ajay':['अजय','ajay'],'Durgesh':['दुर्गेश','durgesh'],'S.K':['शिवा','शिव','shiva','shiv','एस के','एसके','s k','s.k','sk'],'B.S':['सागर','sagar','बी एस','बीएस','b s','b.s','bs'],'Shubham':['शुभम','shubham'],'Sarika':['सारिका','sarika'],'Roshan Ramteke':['रोशन','roshan','मेरा','मेरे'],'Kunal':['कुणाल','कुनाल','kunal'],'A. Gaikwad':['गायकवाड़','गायकवाड','gaikwad'],'Sandeep':['संदीप','sandeep'],'Shravan':['श्रवण','श्रावण','shravan']};
+const NAMES={'Ajay':['अजय','ajay'],'Durgesh':['दुर्गेश','durgesh'],'S.K':['शिवा','शिव','shiva','shiv','एस के','एसके','s k','s.k','sk'],'B.S':['सागर','sagar','बी एस','बीएस','b s','b.s','bs'],'Shubham':['शुभम','shubham'],'Sarika':['सारिका','sarika'],'Roshan Ramteke':['रोशन','roshan','मेरा','मेरे'],'Kunal':['कुणाल','कुनाल','kunal'],'A. Gaikwad':['गायकवाड़','गायकवाड','gaikwad','अक्षय','akshay'],'Sandeep':['संदीप','sandeep'],'Shravan':['श्रवण','श्रावण','shravan'],'Arjun':['अर्जुन','arjun'],'Ishan':['ईशान','इशान','ishan','ishaan']};
 const get=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const $=i=>document.getElementById(i);
 let pin=get('zpin'),last='',muted=get('zmute')==='1',busy=false;
