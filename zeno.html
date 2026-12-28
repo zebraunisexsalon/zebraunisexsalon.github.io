@@ -225,7 +225,7 @@ speechSynthesis.getVoices();
 function speak(x){speechSynthesis.cancel();if(muted||!x)return;const u=new SpeechSynthesisUtterance(x);u.lang='hi-IN';
  const v=speechSynthesis.getVoices().find(v=>/^hi/i.test(v.lang)&&/x-hi[de]|hemant|madhur|\bmale/i.test(v.name+' '+v.voiceURI));
  if(v)u.voice=v;u.pitch=v?1:0.7;u.rate=1.25;speechSynthesis.speak(u);}
-function out(msg){app('B0');app('P[]');pend=null;$('yn').hidden=true;pre=null;set('zpin','');pin='';last='';speechSynthesis.cancel();$('main').hidden=true;$('login').hidden=false;$('le').textContent=msg||'';}
+function out(msg){if(window.ZenoOut){pend=null;pre=null;return outside('रोशन जी, ज़ेनो ऐप खोलकर PIN डालिए।');}app('B0');app('P[]');pend=null;$('yn').hidden=true;pre=null;set('zpin','');pin='';last='';speechSynthesis.cancel();$('main').hidden=true;$('login').hidden=false;$('le').textContent=msg||'';}
 let pre=null,preAt=0;
 function fresh(){if(!pre||Date.now()-preAt>20000){preAt=Date.now();pre=load(pin);pre.then(contacts).catch(()=>{pre=null});}return pre;}
 /* ऐप के बाहर से कॉल के लिए नाम-नंबर सिर्फ़ इस फ़ोन के ज़ेनो ऐप को */
@@ -235,7 +235,19 @@ async function send(body){
  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},credentials:'omit',body:JSON.stringify(body)});return r.json();}
 /* इज़्ज़त से: हर जवाब "रोशन जी" के साथ */
 const polite=x=>(/^(नाम समझ नहीं|समझ नहीं|यह तारीख़ समझ नहीं)/.test(x)?'माफ़ कीजिए रोशन जी, ':/कॉल लगा रहा हूँ/.test(x)?'जी रोशन जी, ':'रोशन जी, ')+x;
-function show(x){x=polite(x);last=x;$('a').textContent=x;speak(x);}
+/* ऐप के बाहर: जवाब सीधे फ़ोन के ज़ेनो को; more = "हाँ/नहीं" सुनना है */
+const outside=(t,more)=>window.ZenoNative.postMessage('R'+JSON.stringify({t,more:!!more}));
+function show(x){x=polite(x);last=x;$('a').textContent=x;
+ if(window.ZenoOut)return outside(x,pend);
+ speak(x);if(pend&&window.ZenoNative)window.ZenoNative.postMessage('A');}
+/* सवाल के बाद "हाँ / नहीं": "ऑफ लगाओ हाँ" भी हाँ है */
+const NEG=/(नहीं|नही|(^| )(मत|ना|no)( |$)|रुको|रद्द|कैंसल)/;
+const said=q=>clean(q).replace(/(^| )(हाय|हाई|hi)(?= |$)/g,'').replace(/(^| )ज़ेनो(?= |$)/g,'').trim();
+const isNo=q=>NO.includes(said(q));
+function isYes(q){const t=said(q);if(YES.includes(t))return true;
+ if(!pend||NEG.test(t)||/\d/.test(t)||!/(^| )(हाँ|हां|हा|yes|पक्का)( |$)/.test(t))return false;
+ const n=findName(t),p=pend.cmd&&pend.cmd.staff;return !n||(p?key(n)===key(p):hi(n)===pend.name);}
+const pick=a=>(pend&&(a.find(isNo)||a.find(isYes)))||a.find(x=>findName(clean(x)))||a[0];
 function hide(){pend=null;$('yn').hidden=true;$('yes').textContent='✅ हाँ';}
 function offer(c){pend=c;pend.at=Date.now();$('yn').hidden=false;$('yes').textContent=c.call?'📞 कॉल करो':'✅ हाँ';}
 async function yes(){
@@ -254,7 +266,7 @@ let turnNo=0;
 async function ask(q){
  const my=++turnNo;
  q=fixName(q);$('q').textContent=q;$('q').hidden=$('a').hidden=false;
- if(pend){const t=clean(q).replace(/^ज़ेनो | ज़ेनो$/g,'');if(YES.includes(t))return yes();if(NO.includes(t))return no();hide();}
+ if(pend){if(isNo(q))return no();if(isYes(q))return yes();hide();}
  $('a').textContent='देख रहा हूँ…';
  try{const D=await fresh();
   if(my!==turnNo)return;
@@ -285,10 +297,11 @@ $('g').onclick=()=>{
  if(!R){$('h').textContent='आवाज़ के लिए Chrome में खोलिए, या लिखकर पूछिए';return;}
  if(busy)return;busy=true;speechSynthesis.cancel();fresh().catch(()=>{});
  const r=new R();r.lang='hi-IN';r.maxAlternatives=5;$('h').textContent='सुन रहा हूँ…';
- r.onresult=e=>{const a=Array.from(e.results[0],x=>x.transcript);ask(a.find(x=>findName(clean(x)))||a[0]);};
+ r.onresult=e=>{const a=Array.from(e.results[0],x=>x.transcript);ask(pick(a));};
  r.onerror=e=>{r.err=e.error==='not-allowed'?'माइक की इजाज़त दीजिए':e.error==='network'?'इंटरनेट जाँचिए':'सुनाई नहीं दिया, दोबारा दबाइए'};
  r.onend=()=>{busy=false;$('h').textContent=r.err||'गोला दबाओ और पूछो'};
  r.start();};
+window.__zask=a=>{if(!pin)return outside('रोशन जी, ज़ेनो ऐप खोलकर PIN डालिए।');ask(pick(a));};
 window.__zbg=on=>{const b=$('bg');b.classList.toggle('on',on);b.setAttribute('aria-checked',on);b.querySelector('b').textContent=on?'ON':'OFF';};
 if(window.ZenoBg){$('bg').hidden=false;$('bg').onclick=()=>{fresh().catch(()=>{});app($('bg').classList.contains('on')?'B0':'B1');};app('Q');}
 if(pin){$('login').hidden=true;$('main').hidden=false;fresh().catch(()=>{});}
