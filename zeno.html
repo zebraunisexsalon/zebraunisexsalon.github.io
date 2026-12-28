@@ -233,7 +233,9 @@ const app=m=>{if(window.ZenoBg&&window.ZenoNative)window.ZenoNative.postMessage(
 function contacts(D){if(D&&D.ok)app('P'+JSON.stringify(Object.entries(D.ph||{}).map(([n,p])=>[p,hi(n),NAMES[n]||[n.toLowerCase()]])));}
 async function send(body){
  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},credentials:'omit',body:JSON.stringify(body)});return r.json();}
-function show(x){last=x;$('a').textContent=x;speak(x);}
+/* इज़्ज़त से: हर जवाब "रोशन जी" के साथ */
+const polite=x=>(/^(नाम समझ नहीं|समझ नहीं|यह तारीख़ समझ नहीं)/.test(x)?'माफ़ कीजिए रोशन जी, ':/कॉल लगा रहा हूँ/.test(x)?'जी रोशन जी, ':'रोशन जी, ')+x;
+function show(x){x=polite(x);last=x;$('a').textContent=x;speak(x);}
 function hide(){pend=null;$('yn').hidden=true;$('yes').textContent='✅ हाँ';}
 function offer(c){pend=c;pend.at=Date.now();$('yn').hidden=false;$('yes').textContent=c.call?'📞 कॉल करो':'✅ हाँ';}
 async function yes(){
