@@ -52,6 +52,18 @@ function answer(q,D){
  const say=name?NAMES[name][0]:'';
  const month=has(t,['महीने','महीना','month']);
  if(has(t,['कल ','परसों','पिछले'])||t.startsWith('कल')) return 'अभी मैं सिर्फ़ आज और इस महीने का हिसाब बता सकता हूँ।';
+ if(/(कितने बजे|टाइम|टाईम|timing|time|ड्यूटी|समय|कब आ|कब आई|कब गय|कब गई)/.test(t)){
+  const DUTY={'Ajay':'सुबह 9 से शाम 7','B.S':'सुबह 8 से शाम 6','S.K':'सुबह 11 से रात 10','Durgesh':'सुबह 11 से रात 8'};
+  if(name){const x=who(D.att,name);
+   const duty=DUTY[name]?` ड्यूटी ${DUTY[name]}।`:'';
+   if(!x)return `${say} की हाज़िरी नहीं लगती।`;
+   if(has(t,['ड्यूटी']))return duty?`${say} की ${duty.trim()}`:`${say} की ड्यूटी का समय तय नहीं है।`;
+   if(x.in)return `${say} आज आया: ${x.in}। ${x.out?'गया: '+x.out+'।':'अभी गया नहीं।'}${duty}`;
+   if(x.here)return `${say} आज आया है, पर आने का समय दर्ज नहीं है।${duty}`;
+   return `${say} ${x.wait?'आज अभी नहीं आया':'आज ऑफ है'}।${duty}`;}
+  if(has(t,['ड्यूटी']))return 'ड्यूटी: '+Object.keys(DUTY).map(k=>`${hi(k)} ${DUTY[k]}`).join(', ')+'।';
+  const came=D.att.filter(x=>x.in).map(x=>`${hi(x.name)} ${x.in}${x.out?', गया '+x.out:''}`);
+  return came.length?`आज आने का समय: ${came.join('। ')}।`:'आज अभी किसी के आने का समय दर्ज नहीं है।';}
  if(has(t,['खर्च','kharch'])) return `आज का खर्च ${D.exp} रुपये।`;
  if(has(t,['एडवांस','advance'])){
   if(name){const a=who(D.adv,name)||{today:0,month:0,wait:0};return `${say} का एडवांस: आज ${a.today}, इस महीने ${a.month} रुपये।`+(a.wait?` ${a.wait} रुपये देना बाकी है।`:'');}
