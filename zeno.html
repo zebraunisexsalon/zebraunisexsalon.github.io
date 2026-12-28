@@ -10,6 +10,11 @@ button,.a{border:2px solid #ff3d9a}
 #g{background:none;border:0}
 #yn button{font-size:24px;padding:14px 26px;margin:6px}#yes{background:#14803c;border-color:#3ddc84}#no{background:#8d1626;border-color:#ff6b7a}
 input{border:2px solid #ff3d9a}
+#bg{display:flex;align-items:center;justify-content:space-between;border:2px solid #ff3d9a;background:#211f2e;border-radius:16px;padding:12px 16px;margin:8px 4px;font-size:20px;cursor:pointer}
+#bg b{display:inline-block;width:44px;text-align:right;vertical-align:middle;margin-right:10px}
+#bg i{display:inline-block;position:relative;vertical-align:middle;width:64px;height:34px;border-radius:17px;background:#555266}
+#bg i:after{content:'';position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .2s}
+#bg.on i{background:#1fa855}#bg.on i:after{left:34px}
 .q{background:linear-gradient(100deg,#b0246f,#2a5fb8)}
 .s{color:#ff9ccb}
 body{padding-top:58px}
@@ -19,7 +24,7 @@ body{padding-top:58px}
 <div id="login"><p>मास्टर PIN डालो</p><input id="pin" type="password" inputmode="numeric" autocomplete="off"><button id="in">खोलो</button><p id="le"></p></div>
 <div id="main" hidden>
 <button id="g" aria-label="पूछो"><img src="zeno-gola.webp" alt="" onerror="this.outerHTML='<i></i>'"></button>
-<div id="h">गोला दबाओ और पूछो</div><div class="q" id="q" hidden></div><div class="a" id="a" hidden></div>
+<div id="h">गोला दबाओ और पूछो</div><div id="bg" role="switch" hidden><span>Outside Listening</span><span><b>OFF</b><i></i></span></div><div class="q" id="q" hidden></div><div class="a" id="a" hidden></div>
 <div id="yn" hidden=""><button id="yes">✅ हाँ</button><button id="no">❌ नहीं</button></div>
 <div><button id="rep">🔁 दोबारा सुनाओ</button><button id="stop">⏹ चुप</button><button id="mute">🔊 आवाज़ चालू</button></div>
 <div id="chips"></div>
@@ -44,14 +49,52 @@ const ini=t=>INI.reduce((x,[k,r])=>x.replace(r,'$1'+k+' '),t).replace(/\s+/g,' '
 const key=n=>n.toLowerCase().replace(/[.\s]/g,'');const who=(l,n)=>l.find(x=>key(x.name)===key(n));
 const findName=t=>/(^| )bsx( |$)/.test(t)?'B.S':/(^| )skx( |$)/.test(t)?'S.K':Object.keys(NAMES).find(n=>NAMES[n].some(x=>word(t,x)));
 const fixName=q=>q.replace(/(जेनू|जेनु|जीनो|जेनो|ज़ेनू|जीनू)/g,'ज़ेनो');
-const clean=q=>ini(fixName(q).toLowerCase().replace(/(\d),(?=\d)/g,'$1').replace(/[?,।!.]/g,' ').replace(/\s+/g,' ').trim());
+/* अंग्रेज़ी शब्द → ज़ेनो के शब्द */
+const EN=[[/\blast month\b|लास्ट (मंथ|महीने)/g,'पिछले महीने'],[/\bmonth\b|मंथ/g,'महीने'],[/\btoday\b|टुडे/g,'आज'],[/\byesterday\b|यस्टरडे/g,'कल'],[/\btotal\b/g,'टोटल'],[/\bexpenses?\b|एक्सपेंस/g,'खर्च'],[/\badvance\b/g,'एडवांस'],[/\bdate\b|डेट/g,'तारीख'],[/\bwork\b/g,'काम'],[/\bplease\b|प्लीज़|प्लीज़|प्लीज/g,' ']];
+const eng=t=>EN.reduce((x,[r,v])=>x.replace(r,v),t);
+const clean=q=>ini(eng(fixName(q).toLowerCase()).replace(/(\d),(?=\d)/g,'$1').replace(/[?,।!.]/g,' ').replace(/\s+/g,' ').trim());
+/* किसी भी तारीख़ या महीने का हिसाब (सिर्फ़ पढ़ता है) */
+const bare=t=>t.normalize('NFD').replace(/\u093c/g,'');
+const MON=['जनवरी|january','फरवरी|february','मार्च|march','अप्रैल|april','(^| )मई( |$)|(^| )may( |$)','(^| )जून( |$)|june','जुलाई|july','अगस्त|august','सितंबर|september','अक्टूबर|october','नवंबर|november','दिसंबर|दिसम्बर|december'];
+const MHI=['जनवरी','फ़रवरी','मार्च','अप्रैल','मई','जून','जुलाई','अगस्त','सितंबर','अक्टूबर','नवंबर','दिसंबर'];
+const iso=(y,m,d)=>new Date(Date.UTC(y,m-1,d)).toISOString().slice(0,10);
+function period(t,ds){
+ const [y,m,d]=ds.split('-').map(Number),x=bare(t);
+ const mo=MON.findIndex(r=>new RegExp(r).test(x))+1;
+ if(/(^| )(परसों|परसो)( |$)/.test(x))return {day:iso(y,m,d-2),label:'परसों'};
+ if(/(^| )कल( |$)/.test(x))return {day:iso(y,m,d-1),label:'कल'};
+ const k=x.match(/(\d{1,2}) ?(?:तारीख|तारखे|st|nd|rd|th)(?= |$)/)||(mo&&x.match(/(?:^| )(\d{1,2})(?= |$)/));
+ const n=/(^| )(पहली|एक) तारीख/.test(x)?1:k?Number(k[1]):0;
+ if(n){let Y=y,M=mo||m;if(mo?(mo>m||(mo===m&&n>d)):n>d){if(mo)Y--;else M--;}
+  const day=iso(Y,M,n);if(Number(day.slice(8))!==n)return {bad:1};
+  return {day,label:`${n} ${MHI[Number(day.slice(5,7))-1]}`};}
+ const prev=/पिछले महीने/.test(x);
+ if(!mo&&!/(महीने|महीना)/.test(x))return null;
+ const M=mo?mo:prev?m-1:m,Y=mo&&mo>m?y-1:y,mon=iso(Y,M,1).slice(0,7);
+ return {mon,label:MHI[Number(mon.slice(5))-1]+' महीना',now:mon===ds.slice(0,7)};}
+async function history(q,D){
+ const t=clean(q),P=period(t,D.ds);if(!P)return null;
+ const name=findName(t);
+ if(P.mon&&P.now&&name)return null;
+ if(P.bad)return 'यह तारीख़ समझ नहीं आई। दोबारा बोलिए।';
+ if(P.day&&/(हाज़िरी|हाजिरी|आया|आई|आए|ऑफ|छुट्टी|एडवांस|advance|कब|कितने बजे)/.test(t))return 'पुराने दिन की हाज़िरी और एडवांस ज़ेनो अभी नहीं बताता। मास्टर ऐप में देखिए।';
+ const r=await send({a:'zeno',p:pin,rep:P.day?{kind:'day',date:P.day}:{kind:'month',mon:P.mon}});
+ if(!r.ok)return r.e||'हिसाब नहीं मिला।';
+ const h=r.rep,since=`हिसाब शीट में ${Number(r.from.slice(8))} ${MHI[Number(r.from.slice(5,7))-1]} से है।`;
+ if(P.day?P.day<r.from:P.mon<r.from.slice(0,7))return `${P.label} का हिसाब शीट में नहीं है। ${since}`;
+ const head=P.label+(P.mon===r.from.slice(0,7)?` (${Number(r.from.slice(8))} तारीख़ से)`:'');
+ if(name){const s=who(h.staff,name)||{total:0,count:0,work:0,adv:0};
+  return P.day?`${head}: ${hi(name)} के ${s.count} क्लाइंट, कुल ${s.total} रुपये।`:`${head}: ${hi(name)} का काम ${s.work} रुपये, एडवांस ${s.adv} रुपये।`;}
+ if(has(t,['खर्च','kharch']))return `${head} का खर्च ${h.exp} रुपये।`;
+ if(P.mon&&has(t,['एडवांस','advance']))return `${head} का कुल एडवांस ${h.advance} रुपये।`;
+ const each=has(t,['सब','किस','अलग','लड़क'])?' '+h.staff.filter(s=>P.day?s.total:s.work).map(s=>`${hi(s.name)} ${P.day?s.total:s.work}`).join(', ')+'।':'';
+ return `${head}: ${h.count} क्लाइंट, टोटल ${h.total} रुपये। कैश ${h.cash}, पेटीएम ${h.paytm}, कार्ड ${h.card}। खर्च ${h.exp}`+(P.mon?`, एडवांस ${h.advance}`:'')+' रुपये।'+each;}
 function answer(q,D){
  const t=clean(q);
  const name=findName(t);
  const s=name&&(who(D.staff,name)||{total:0,count:0,month:0});
  const say=name?NAMES[name][0]:'';
  const month=has(t,['महीने','महीना','month']);
- if(has(t,['कल ','परसों','पिछले'])||t.startsWith('कल')) return 'अभी मैं सिर्फ़ आज और इस महीने का हिसाब बता सकता हूँ।';
  if(/(कितने बजे|टाइम|टाईम|timing|time|ड्यूटी|समय|कब आ|कब आई|कब गय|कब गई)/.test(t)){
   const DUTY={'Ajay':'सुबह 9 से शाम 7','B.S':'सुबह 8 से शाम 6','S.K':'सुबह 11 से रात 10','Durgesh':'सुबह 11 से रात 8'};
   if(name){const x=who(D.att,name);
@@ -75,7 +118,6 @@ function answer(q,D){
  if(name) return month?`${say} का इस महीने का काम ${s.month} रुपये।`:`${say} के आज ${s.count} क्लाइंट, कुल ${s.total} रुपये।`;
  const m=t.match(/(\S+) (?:का|के) (?:आज (?:का )?)?(?:कितना )?काम/);
  if(m&&!['आज','दुकान','सब','सबका','ज़ेनो','जेनो'].includes(m[1])) return 'नाम समझ नहीं आया। दोबारा पूछिए।';
- if(month) return 'पूरी दुकान का महीना अभी नहीं बता सकता। लड़के का नाम लेकर पूछिए।';
  if(has(t,['कैश','cash'])) return `आज कैश ${D.cash} रुपये।`;
  if(has(t,['पेटीएम','paytm','फोनपे','फ़ोनपे','phonepe'])) return `आज पेटीएम ${D.paytm} रुपये।`;
  if(has(t,['कार्ड से','card'])) return `आज कार्ड से ${D.card} रुपये।`;
@@ -183,9 +225,12 @@ speechSynthesis.getVoices();
 function speak(x){speechSynthesis.cancel();if(muted||!x)return;const u=new SpeechSynthesisUtterance(x);u.lang='hi-IN';
  const v=speechSynthesis.getVoices().find(v=>/^hi/i.test(v.lang)&&/x-hi[de]|hemant|madhur|\bmale/i.test(v.name+' '+v.voiceURI));
  if(v)u.voice=v;u.pitch=v?1:0.7;u.rate=1.25;speechSynthesis.speak(u);}
-function out(msg){pend=null;$('yn').hidden=true;pre=null;set('zpin','');pin='';last='';speechSynthesis.cancel();$('main').hidden=true;$('login').hidden=false;$('le').textContent=msg||'';}
+function out(msg){app('B0');app('P[]');pend=null;$('yn').hidden=true;pre=null;set('zpin','');pin='';last='';speechSynthesis.cancel();$('main').hidden=true;$('login').hidden=false;$('le').textContent=msg||'';}
 let pre=null,preAt=0;
-function fresh(){if(!pre||Date.now()-preAt>20000){preAt=Date.now();pre=load(pin);pre.catch(()=>{pre=null});}return pre;}
+function fresh(){if(!pre||Date.now()-preAt>20000){preAt=Date.now();pre=load(pin);pre.then(contacts).catch(()=>{pre=null});}return pre;}
+/* ऐप के बाहर से कॉल के लिए नाम-नंबर सिर्फ़ इस फ़ोन के ज़ेनो ऐप को */
+const app=m=>{if(window.ZenoBg&&window.ZenoNative)window.ZenoNative.postMessage(m);};
+function contacts(D){if(D&&D.ok)app('P'+JSON.stringify(Object.entries(D.ph||{}).map(([n,p])=>[p,hi(n),NAMES[n]||[n.toLowerCase()]])));}
 async function send(body){
  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},credentials:'omit',body:JSON.stringify(body)});return r.json();}
 function show(x){last=x;$('a').textContent=x;speak(x);}
@@ -213,7 +258,7 @@ async function ask(q){
   if(my!==turnNo)return;
   if(!D.ok){pre=null;if(String(D.e).includes('PIN'))return out(D.e);return show(D.e||'हिसाब नहीं मिला।');}
   const c=command(q,D);
-  if(!c)return show(answer(q,D));
+  if(!c){const h=await history(q,D);if(my!==turnNo)return;return show(h||answer(q,D));}
   if(c.call&&window.ZenoNative){
    if(!window.ZenoCall)return show('कॉल के लिए नया ज़ेनो ऐप डाउनलोड कीजिए।');
    show(`${c.name} को कॉल लगा रहा हूँ।`);setTimeout(()=>{if(my===turnNo)location.href='tel:+91'+c.call;},1500);return;}
@@ -224,7 +269,7 @@ async function ask(q){
 $('yes').onclick=yes;$('no').onclick=no;
 $('stop').addEventListener('click',()=>turnNo++);
 $('in').onclick=async()=>{const p=$('pin').value.trim();if(!p)return;$('le').textContent='रुको…';
- try{const D=await load(p);if(!D.ok){$('le').textContent=D.e;return;}pin=p;set('zpin',p);$('pin').value='';$('le').textContent='';$('login').hidden=true;$('main').hidden=false;}
+ try{const D=await load(p);if(!D.ok){$('le').textContent=D.e;return;}pin=p;set('zpin',p);contacts(D);$('pin').value='';$('le').textContent='';$('login').hidden=true;$('main').hidden=false;}
  catch(e){$('le').textContent='इंटरनेट जाँचिए';}};
 $('out').onclick=()=>out();
 $('rep').onclick=()=>speak(last);
@@ -242,5 +287,7 @@ $('g').onclick=()=>{
  r.onerror=e=>{r.err=e.error==='not-allowed'?'माइक की इजाज़त दीजिए':e.error==='network'?'इंटरनेट जाँचिए':'सुनाई नहीं दिया, दोबारा दबाइए'};
  r.onend=()=>{busy=false;$('h').textContent=r.err||'गोला दबाओ और पूछो'};
  r.start();};
+window.__zbg=on=>{const b=$('bg');b.classList.toggle('on',on);b.setAttribute('aria-checked',on);b.querySelector('b').textContent=on?'ON':'OFF';};
+if(window.ZenoBg){$('bg').hidden=false;$('bg').onclick=()=>{fresh().catch(()=>{});app($('bg').classList.contains('on')?'B0':'B1');};app('Q');}
 if(pin){$('login').hidden=true;$('main').hidden=false;fresh().catch(()=>{});}
 </script></html>
