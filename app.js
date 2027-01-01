@@ -63,11 +63,26 @@ function asForm(){
 function gate(r){if(r.e==='off'){offScreen();return true;}if(r.e==='shut'){shut();return true;}if(r.e==='nolog'){lg={i:'',o:''};loginScreen();return true;}if(r.e==='out'){form();return true;}return false;}
 function newId(){return Date.now()+'-'+Math.random().toString(36).slice(2);}
 function mineBox(){
- var m=a.querySelector('main'),d=document.createElement('div');d.style.cssText='display:flex;gap:8px;margin-bottom:10px';
- var B='flex:1;border:2px solid #ffd23f;border-radius:14px;padding:8px;background:#1d1b30';
- d.innerHTML='<div style="'+B+'"><div style="font-size:13px;font-weight:800">आज क्लाइंट</div><div id="mn" style="font-size:28px;font-weight:900;color:#ffd23f">…</div></div><div style="'+B+'"><div style="font-size:13px;font-weight:800">आज का टोटल</div><div id="mtl" style="font-size:28px;font-weight:900;color:#38ef7d">…</div></div>';
+ var m=a.querySelector('main'),d=document.createElement('div');d.style.cssText='margin-bottom:10px';
+ d.innerHTML='<div style="border:2px solid #ffd23f;border-radius:14px;padding:8px;background:#1d1b30"><div style="font-size:13px;font-weight:800">आज क्लाइंट</div><div id="mn" style="font-size:28px;font-weight:900;color:#ffd23f">…</div></div><div id="ml"></div>';
  m.insertBefore(d,m.firstChild);
- var me=AS;call({a:'mine',p:pin}).then(function(r){if(!r.ok||me!==AS||!d.isConnected)return;$('mn').textContent=r.n;$('mtl').textContent='₹'+r.total;}).catch(function(){});
+ var me=AS;call({a:'mine',p:pin}).then(function(r){if(!r.ok||me!==AS||!d.isConnected)return;$('mn').textContent=r.n;
+  $('ml').innerHTML='';(r.list||[]).forEach(function(x){var w=document.createElement('div');w.style.cssText='display:flex;justify-content:space-between;gap:10px;background:#1d1b30;border-radius:10px;padding:10px 12px;margin-top:6px;font-weight:800;font-size:17px';
+   var t=document.createElement('span');t.textContent=x.time+(x.bd?'  🎂':'');var v=document.createElement('span');v.style.color='#38ef7d';v.textContent='₹'+x.amt;w.appendChild(t);w.appendChild(v);$('ml').appendChild(w);});
+ }).catch(function(){});
+}
+function sameCheck(total,send,stop){
+ var me=AS;call({a:'mine',p:pin}).then(function(r){
+  var x=r.ok&&me===AS?(r.list||[]).filter(function(x){return !x.bd&&x.bill===total&&x.ms&&r.now-x.ms<300000;})[0]:null;
+  if(!x)return send();
+  var o=document.createElement('div');o.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:18px;z-index:99';
+  var B='width:100%;border:0;border-radius:14px;padding:18px 10px;margin-top:12px;font-size:19px;font-weight:900;color:#fff;font-family:inherit;';
+  o.innerHTML='<div style="background:#1d1b30;border:2px solid #ffd23f;border-radius:18px;padding:18px;width:100%;max-width:360px;text-align:center"><div style="font-size:24px;font-weight:900;color:#ffd23f">क्या यह वही क्लाइंट है?</div><div id="sct" style="font-weight:800;margin:10px 0;color:#fff"></div><button type="button" id="scy" style="'+B+'background:#125a94">हाँ, वही है (दोबारा मत लगाओ)</button><button type="button" id="scn" style="'+B+'background:#0b6b4f">नहीं, दूसरा क्लाइंट है (लगाओ)</button></div>';
+  document.body.appendChild(o);
+  $('sct').textContent='₹'+total+' की एंट्री '+x.time+' पर लग चुकी है';
+  $('scy').onclick=function(){o.remove();stop();};
+  $('scn').onclick=function(){o.remove();send();};
+ }).catch(send);
 }
 function bdayBox(){
  var er=$('er'),w=document.createElement('div'),id=newId(),armed=0;
@@ -177,13 +192,13 @@ function draw(){
   if(!d.code)return say('आज का कोड डालो');
   if(d.memb==='हाँ'&&(!d.mname||!/^[0-9]{10}$/.test(d.mmob)))return say('ग्राहक का नाम और 10 अंकों का मोबाइल डालो');
   wait(b,true);
-  call({a:'add',p:pin,id:rid,d:d}).then(function(r){wait(b,false,'एंट्री भेजो');
+  sameCheck(d.total,function(){call({a:'add',p:pin,id:rid,d:d}).then(function(r){wait(b,false,'एंट्री भेजो');
    if(r.ok){saveCode(d.code);return done(r,d.total);}
    if(r.e==='off')return offScreen();if(r.e==='shut')return shut();
    if(r.e==='nolog'){lg={i:'',o:''};return loginScreen();}
    if(r.e==='out'){lg={i:'',o:''};return form();}
    if(r.e==='pin'){pin='';try{localStorage.removeItem(LS);}catch(e){}return setup('PIN दोबारा डालो');}
-   say(ERR[r.e]||ERR.err);}).catch(function(){wait(b,false,'एंट्री भेजो');say('इंटरनेट देखो, फिर से भेजो');});
+   say(ERR[r.e]||ERR.err);}).catch(function(){wait(b,false,'एंट्री भेजो');say('इंटरनेट देखो, फिर से भेजो');});},function(){wait(b,false,'एंट्री भेजो');draw();});
  };
 }
 function done(r,total){
