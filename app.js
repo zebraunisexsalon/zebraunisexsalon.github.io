@@ -9,7 +9,7 @@ var SVCX={shubham:['कटिंग','दाढ़ी / शेव','ट्रि
 if(SVCX)SVC=SVCX;
 var ERR={pin:'PIN गलत है',lock:'बहुत गलत कोशिश। 15 मिनट रुको',shut:'रात का ताला लगा है। सर से बोलो',bad:'कोई खाना खाली या गलत है',err:'दिक्कत हुई, मालिक को बताओ',off:'आज आप ऑफ हो। सर से बात करो'};
 function $(i){return document.getElementById(i);}
-function show(s){a.innerHTML='<header style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:16px 14px"><b style="font-size:17px;letter-spacing:2px;text-align:left">ZEBRA UNISEX SALON</b><span style="display:flex;flex-direction:column;align-items:flex-end;gap:5px"><span style="white-space:nowrap;background:#ffd23f;color:#111;border-radius:20px;padding:5px 14px;font-size:17px">'+(AS||STAFF)+'</span><button id="rfb" type="button" style="background:none;border:0;padding:0;width:44px;color:#fff;font-size:10px;font-weight:700;font-family:inherit"><span style="width:34px;height:34px;margin:0 auto 2px;border-radius:50%;background:conic-gradient(#ff3d9a,#ffc42e,#00c4f0,#8a4dff,#ff3d9a);display:flex;align-items:center;justify-content:center"><span style="width:28px;height:28px;border-radius:50%;background:#15131f;display:flex;align-items:center;justify-content:center"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M19.8 2.8v4.6h-4.6"/></svg></span></span>Refresh</button></span></header><main>'+(INSIDE?'<div style="text-align:left"><button id="bk" type="button" style="background:#333;color:#fff;border:0;border-radius:10px;padding:10px 18px;font-weight:800;font-size:16px;margin-bottom:10px">⬅ वापस</button></div>':'')+s+'</main>';if($('bk'))$('bk').onclick=function(){if(!busy)INSIDE();};if($('rfb'))$('rfb').onclick=function(){if(busy||!pin)return;if(AS)asForm();else if(KEY==='roshan'){INSIDE=pick;form();}else form();};window.scrollTo(0,0);}
+function show(s){a.innerHTML='<header style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:12px 14px"><b style="font-size:17px;letter-spacing:2px;text-align:left">ZEBRA UNISEX SALON</b><span style="display:flex;flex-direction:column;align-items:flex-end;gap:5px"><button id="rfb" type="button" style="background:none;border:0;padding:0;width:44px;color:#fff;font-size:10px;font-weight:700;font-family:inherit"><span style="width:34px;height:34px;margin:0 auto 2px;border-radius:50%;background:conic-gradient(#ff3d9a,#ffc42e,#00c4f0,#8a4dff,#ff3d9a);display:flex;align-items:center;justify-content:center"><span style="width:28px;height:28px;border-radius:50%;background:#15131f;display:flex;align-items:center;justify-content:center"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M19.8 2.8v4.6h-4.6"/></svg></span></span>Refresh</button><span style="white-space:nowrap;background:#ffd23f;color:#111;border-radius:20px;padding:5px 14px;font-size:17px">'+(AS||STAFF)+'</span></span></header><main>'+(INSIDE?'<div style="text-align:left"><button id="bk" type="button" style="background:#333;color:#fff;border:0;border-radius:10px;padding:10px 18px;font-weight:800;font-size:16px;margin-bottom:10px">⬅ वापस</button></div>':'')+s+'</main>';if($('bk'))$('bk').onclick=function(){if(!busy)INSIDE();};if($('rfb'))$('rfb').onclick=function(){if(busy||!pin)return;if(AS)asForm();else if(KEY==='roshan'){INSIDE=pick;form();}else form();};window.scrollTo(0,0);}
 function say(t){$('er').textContent=t;$('er').scrollIntoView({block:'nearest'});}
 function call(q){q.s=STAFF;if(AS&&(q.a==='add'||q.a==='adv'||q.a==='check'||q.a==='mine'||q.a==='bday'))q.as=AS;return fetch(API,{method:'POST',body:JSON.stringify(q),headers:{'Content-Type':'text/plain;charset=utf-8'},credentials:'omit'}).then(function(r){return r.json();});}
 function wait(b,on,t){busy=on;b.disabled=on;b.textContent=on?'रुको...':t;}
@@ -63,9 +63,9 @@ function asForm(){
 function gate(r){if(r.e==='off'){offScreen();return true;}if(r.e==='shut'){shut();return true;}if(r.e==='nolog'){lg={i:'',o:''};loginScreen();return true;}if(r.e==='out'){form();return true;}return false;}
 function newId(){return Date.now()+'-'+Math.random().toString(36).slice(2);}
 function mineBox(){
- var m=a.querySelector('main'),d=document.createElement('div');d.style.cssText='margin-bottom:10px';
+ var m=a.querySelector('main'),d=document.createElement('div');d.style.cssText='margin-top:28px';
  d.innerHTML='<div style="border:2px solid #ffd23f;border-radius:14px;padding:8px;background:#1d1b30"><div style="font-size:13px;font-weight:800">आज क्लाइंट</div><div id="mn" style="font-size:28px;font-weight:900;color:#ffd23f">…</div></div><div id="ml"></div>';
- m.insertBefore(d,m.firstChild);
+ m.appendChild(d);
  var me=AS;call({a:'mine',p:pin}).then(function(r){if(!r.ok||me!==AS||!d.isConnected)return;$('mn').textContent=r.n;
   $('ml').innerHTML='';(r.list||[]).forEach(function(x){var w=document.createElement('div');w.style.cssText='display:flex;justify-content:space-between;gap:10px;background:#1d1b30;border-radius:10px;padding:10px 12px;margin-top:6px;font-weight:800;font-size:17px';
    var t=document.createElement('span');t.textContent=x.time+(x.bd?'  🎂':'');var v=document.createElement('span');v.style.color='#38ef7d';v.textContent='₹'+x.amt;w.appendChild(t);w.appendChild(v);$('ml').appendChild(w);});
@@ -176,10 +176,10 @@ function draw(){
  document.querySelector('input[name="memb"][value="नहीं"]').checked=true;
  halfSetup();
  bdayBox();
- mineBox();
  if(KEY==='kunal')prodBox();
  if(lg&&lg.i)logoutButton();
  if(ADVI&&(AS||ADVB.indexOf(STAFF)>=0))advBox();
+ mineBox();
  a.onchange=function(){if($('half'))$('half').hidden=picked('mode')[0]!=='आधा-आधा';if($('mem'))$('mem').hidden=picked('memb')[0]!=='हाँ';};
  if(old){$('code').value=old;$('code').hidden=true;$('cv').textContent=old;$('cs').hidden=false;}
  $('ch').onclick=function(){$('cs').hidden=true;$('code').hidden=false;$('code').value='';$('code').focus();};
