@@ -18,7 +18,10 @@ const css=el('style',null,`#pmb{display:block;width:calc(100% - 8px);margin:8px 
 #pm button{border-color:#00c4f0}
 #pm .c.s-ok{border-color:#3ddc84}#pm .c.s-no{border-color:#ff6b7a}#pm .c.s-ask{border-color:#ffc42e}
 #pm input,#pm select{border-color:#00c4f0}
-#pm .ask{border-color:#ffc42e!important}`);
+#pm .ask{border-color:#ffc42e!important}
+#pm button.gal{border-color:#00c4f0!important}#pm button.retry{display:block;width:calc(100% - 8px);padding:16px;font-size:20px;border-color:#ffc42e}
+#pm button.wide{display:block;width:calc(100% - 8px);padding:16px;font-size:20px}
+#pm button.back{border-color:#ff6b7a}`);
 document.head.appendChild(css);
 const main=document.getElementById('main'),box=el('div');box.id='pm';box.hidden=true;main.after(box);
 const b=el('button',null,'📄 पेज मिलान');b.id='pmb';document.getElementById('bg').after(b);
@@ -37,7 +40,7 @@ b.onclick=()=>{main.hidden=true;box.hidden=false;head('पेज मिलान
 function home(){
  head('पेज मिलान');
  if(!D.key){const c=el('div','c','<b>Gemini चाबी डालो</b><div style="font-size:15px;color:#c9b8ff">सिर्फ़ एक बार। चाबी किसी को मत भेजना।</div>'),i=el('input');i.type='password';i.placeholder='चाबी यहाँ चिपकाओ';i.autocomplete='off';i.style.width='100%';i.style.boxSizing='border-box';i.style.marginTop='8px';c.appendChild(i);c.appendChild(btn('चाबी सेव करो','big',()=>run({pm:'key',key:i.value},'सेव कर रहा हूँ…',r=>{D=r;home();})));box.appendChild(c);}
- else{const f=el('input');f.type='file';f.accept='image/*';f.hidden=true;f.onchange=()=>f.files[0]&&shrink(f.files[0]).then(img=>run({pm:'add',img},'पन्ना पढ़ रहा हूँ… रुकिए',r=>{D=r;const d=D.days.find(d=>(d.date||'?'+d.pages[0].id)===r.added);d?day(d):home();})).catch(()=>msg('फ़ोटो नहीं खुली'));box.appendChild(f);box.appendChild(btn('📷 पेज की फ़ोटो डालो','big',()=>f.click()));}
+ else photoButtons(false,list=>run({pm:'add',img:list[0]},'पन्ना पढ़ रहा हूँ… रुकिए',r=>{D=r;const d=D.days.find(d=>(d.date||'?'+d.pages[0].id)===r.added);d?day(d):home();}),home);
  if(D.key)box.appendChild(btn('📚 महीने का जोड़','big',month));
  D.due.forEach(m=>box.appendChild(el('div','c y','⚠️ '+mname(m)+' की फ़ोटो 11 तारीख़ को मिट जाएँगी। देखनी हों तो अभी देख लीजिए।')));
  D.days.forEach(d=>{const s=d.res==='सील पैक'?['g','✔ सील पैक']:d.res==='नहीं मिला'?['x','✘ नहीं मिला']:['y','? पूछना है'];
@@ -82,10 +85,10 @@ const who=n=>{const k=String(n||'?').trim();const f=(D.staff||[]).find(s=>s.toLo
 const nice=n=>n==='?'?'किसका?':(D.staff.includes(n)?hi(n):n);
 function addPage(o,pg){const days=new Set(pg.cells.map(c=>c.day).concat(pg.days.map(d=>d.day)));
  days.forEach(n=>{const t=pg.days.find(d=>d.day===n)||{};o[n]={total:t.total||null,totalUnclear:!!t.totalUnclear,cells:pg.cells.filter(c=>c.day===n).map(c=>({name:who(c.name),amount:c.amount,seen:c.seen}))};});}
-async function readPages(files){
+async function readPages(imgs){
  box.querySelectorAll('button,input').forEach(x=>x.disabled=true);let done=0,err='';
- for(const f of files){msg('पन्ना '+(done+1)+' / '+files.length+' पढ़ रहा हूँ… रुकिए');
-  try{const img=await shrink(f).catch(()=>{throw new Error('फ़ोटो नहीं खुली');});const r=await call({pm:'month',img});
+ for(const img of imgs){msg('पन्ना '+(done+1)+' / '+imgs.length+' पढ़ रहा हूँ… रुकिए');
+  try{const r=await call({pm:'month',img});
    if(!r.page.cells.length)throw new Error('इस पन्ने में रकम नहीं मिली');
    const all=mem||store(),m=all[sel]||(all[sel]={});addPage(m,r.page);keep(all);done++;}
   catch(e){err='पन्ना '+(done+1)+': '+(e.message==='Failed to fetch'?'इंटरनेट जाँचिए':e.message);break;}}
@@ -96,8 +99,8 @@ function month(){
  if(!sel){const d=new Date(D.today+'T12:00:00');d.setDate(0);sel=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
  const all=mem||store(),m=all[sel]||{},days=Object.keys(m).map(Number).sort((a,b)=>a-b);
  const pick=el('div','c','<div class="r"><span>कौन सा महीना</span></div>'),mi=el('input');mi.type='month';mi.value=sel;mi.onchange=()=>{if(mi.value){sel=mi.value;month();}};pick.firstChild.appendChild(mi);box.appendChild(pick);
- const f=el('input');f.type='file';f.accept='image/*';f.multiple=true;f.hidden=true;f.onchange=()=>f.files.length&&readPages([...f.files]);box.appendChild(f);
- box.appendChild(btn('📷 रजिस्टर के पन्ने डालो','big',()=>f.click()));
+ box.appendChild(el('div',null,'<div style="margin-top:8px">रजिस्टर के पन्ने डालो</div>'));
+ photoButtons(true,list=>{month();readPages(list);},month);
  const per={},ask=[];let grand=0;const dayRows=[];
  days.forEach(n=>{const d=m[n];let sum=0,bad=0;d.cells.forEach((c,i)=>{if(!c.amount||c.name==='?'){ask.push({n,i,c});bad++;}if(c.amount){per[c.name]=(per[c.name]||0)+c.amount;sum+=c.amount;}});grand+=sum;dayRows.push({n,sum,bad,total:d.total,un:d.totalUnclear});});
  if(days.length){
@@ -119,5 +122,42 @@ function month(){
  }else box.appendChild(el('div','c','रजिस्टर के पन्नों की फ़ोटो डालो। एक साथ कई फ़ोटो चुन सकते हो।'));
  box.appendChild(btn('⬅ वापस',null,home));
 }
-function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{const k=Math.min(1,2000/Math.max(i.width,i.height)),c=el('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85).split(',')[1]);};i.onerror=no;i.src=u;});}
+/* फ़ोटो: कैमरा या गैलरी, फिर देखो → काटो/घुमाओ → दोबारा → ठीक है */
+function picker(camera,multiple,then){const f=el('input');f.type='file';f.accept='image/*';if(camera)f.setAttribute('capture','environment');f.multiple=multiple;f.hidden=true;f.onchange=()=>{const l=[...f.files];f.value='';l.length&&then(l);};box.appendChild(f);return ()=>f.click();}
+function photoButtons(multiple,done,back){
+ [[true,'📷 फ़ोटो खींचो','big'],[false,'🖼 गैलरी से डालो','big gal']].forEach(([cam,t,c])=>{const open=picker(cam,multiple&&!cam,l=>review(l,0,[],cam,done,back));box.appendChild(btn(t,c,open));});
+}
+function load(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{const k=Math.min(1,2600/Math.max(i.width,i.height)),c=el('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c);};i.onerror=()=>{URL.revokeObjectURL(u);no(new Error('फ़ोटो नहीं खुली'));};i.src=u;});}
+function out(src){const k=Math.min(1,2000/Math.max(src.width,src.height)),c=el('canvas');c.width=Math.round(src.width*k);c.height=Math.round(src.height*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.85).split(',')[1];}
+function review(files,n,got,cam,done,back){
+ head('फ़ोटो खोल रहा हूँ…');
+ load(files[n]).then(cv=>look(cv)).catch(e=>{head('पेज मिलान');msg(e.message);again();box.appendChild(btn('⬅ वापस',null,back));});
+ function again(){const open=picker(cam,false,l=>{files[n]=l[0];review(files,n,got,cam,done,back);});box.appendChild(btn(cam?'🔁 दोबारा खींचो':'🔁 दोबारा डालो','retry',open));}
+ function look(cv){
+  head('फ़ोटो देखो'+(files.length>1?' ('+(n+1)+' / '+files.length+')':''));
+  const img=el('img');img.src=cv.toDataURL('image/jpeg',.85);img.style.cssText='max-height:55vh;width:auto;max-width:100%';box.appendChild(img);
+  const last=n===files.length-1;
+  box.appendChild(btn(last?'✅ ठीक है, पढ़ो':'✅ ठीक है, अगली','big',()=>{const list=got.concat(out(cv));if(last)done(list);else review(files,n+1,list,cam,done,back);}));
+  box.appendChild(btn('✂️ काटो / 🔄 घुमाओ','wide',()=>cut(cv)));
+  again();
+  box.appendChild(btn('⬅ वापस',null,back));
+ }
+ function cut(orig){
+  let cv=orig,r={l:.03,t:.03,r:.97,b:.97};
+  head('काटो / घुमाओ');box.appendChild(el('div','y','हरे गोले खींचकर सिर्फ़ पन्ना रखिए'));
+  const wrap=el('div');wrap.style.cssText='position:relative;display:inline-block;margin:14px 0;max-width:calc(100% - 28px);line-height:0;overflow:visible';
+  const pic=el('canvas'),fr=el('div');pic.style.cssText='max-width:100%;max-height:55vh';fr.style.cssText='position:absolute;border:3px dashed #3ddc84;box-sizing:border-box;box-shadow:0 0 0 2000px rgba(0,0,0,.55);pointer-events:none';
+  const clip=el('div');clip.style.cssText='position:absolute;inset:0;overflow:hidden;pointer-events:none';clip.appendChild(fr);wrap.append(pic,clip);
+  const dots=[['l','t'],['r','t'],['l','b'],['r','b']].map(([x,y])=>{const d=el('i');d.style.cssText='position:absolute;width:44px;height:44px;margin:-22px;touch-action:none;display:flex;align-items:center;justify-content:center';d.innerHTML='<b style="width:24px;height:24px;border-radius:12px;background:#3ddc84"></b>';
+   d.onpointerdown=e=>{e.preventDefault();d.setPointerCapture(e.pointerId);d.onpointermove=m=>{const b=pic.getBoundingClientRect(),px=Math.min(1,Math.max(0,(m.clientX-b.left)/b.width)),py=Math.min(1,Math.max(0,(m.clientY-b.top)/b.height));
+     r[x]=x==='l'?Math.min(px,r.r-.15):Math.max(px,r.l+.15);r[y]=y==='t'?Math.min(py,r.b-.15):Math.max(py,r.t+.15);place();};};
+   d.onpointerup=d.onpointercancel=()=>d.onpointermove=null;wrap.appendChild(d);return [d,x,y];});
+  function place(){fr.style.left=r.l*100+'%';fr.style.top=r.t*100+'%';fr.style.width=(r.r-r.l)*100+'%';fr.style.height=(r.b-r.t)*100+'%';dots.forEach(([d,x,y])=>{d.style.left=r[x]*100+'%';d.style.top=r[y]*100+'%';});}
+  function paint(){pic.width=cv.width;pic.height=cv.height;pic.getContext('2d').drawImage(cv,0,0);place();}
+  const holder=el('div');holder.style.textAlign='center';holder.appendChild(wrap);box.appendChild(holder);paint();
+  box.appendChild(btn('🔄 घुमाओ','wide',()=>{const c=el('canvas');c.width=cv.height;c.height=cv.width;const g=c.getContext('2d');g.translate(c.width,0);g.rotate(Math.PI/2);g.drawImage(cv,0,0);cv=c;r={l:1-r.b,t:r.l,r:1-r.t,b:r.r};paint();}));
+  box.appendChild(btn('✅ हो गया','big',()=>{const x=Math.round(r.l*cv.width),y=Math.round(r.t*cv.height),w=Math.round((r.r-r.l)*cv.width),h=Math.round((r.b-r.t)*cv.height),c=el('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(cv,x,y,w,h,0,0,w,h);look(c);}));
+  box.appendChild(btn('↩️ वापस','wide back',()=>look(orig)));
+ }
+}
 })();
