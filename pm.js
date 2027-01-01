@@ -38,6 +38,7 @@ function home(){
  head('पेज मिलान');
  if(!D.key){const c=el('div','c','<b>Gemini चाबी डालो</b><div style="font-size:15px;color:#c9b8ff">सिर्फ़ एक बार। चाबी किसी को मत भेजना।</div>'),i=el('input');i.type='password';i.placeholder='चाबी यहाँ चिपकाओ';i.autocomplete='off';i.style.width='100%';i.style.boxSizing='border-box';i.style.marginTop='8px';c.appendChild(i);c.appendChild(btn('चाबी सेव करो','big',()=>run({pm:'key',key:i.value},'सेव कर रहा हूँ…',r=>{D=r;home();})));box.appendChild(c);}
  else{const f=el('input');f.type='file';f.accept='image/*';f.hidden=true;f.onchange=()=>f.files[0]&&shrink(f.files[0]).then(img=>run({pm:'add',img},'पन्ना पढ़ रहा हूँ… रुकिए',r=>{D=r;const d=D.days.find(d=>(d.date||'?'+d.pages[0].id)===r.added);d?day(d):home();})).catch(()=>msg('फ़ोटो नहीं खुली'));box.appendChild(f);box.appendChild(btn('📷 पेज की फ़ोटो डालो','big',()=>f.click()));}
+ if(D.key)box.appendChild(btn('📚 महीने का जोड़','big',month));
  D.due.forEach(m=>box.appendChild(el('div','c y','⚠️ '+mname(m)+' की फ़ोटो 11 तारीख़ को मिट जाएँगी। देखनी हों तो अभी देख लीजिए।')));
  D.days.forEach(d=>{const s=d.res==='सील पैक'?['g','✔ सील पैक']:d.res==='नहीं मिला'?['x','✘ नहीं मिला']:['y','? पूछना है'];
   const c=el('div','c '+(s[0]==='g'?'s-ok':s[0]==='x'?'s-no':'s-ask'),'<div class="r"><b>'+dname(d.date)+'</b><span class="'+s[0]+'">'+s[1]+'</span></div><div style="font-size:15px;color:#c9b8ff">ऐप टोटल ₹'+(d.app||0)+' · पन्ने '+d.pages.length+'</div>');c.onclick=()=>day(d);box.appendChild(c);});
@@ -70,6 +71,53 @@ function editor(p,n){
  else c.appendChild(el('div',null,'<small>फ़ोटो मिट चुकी है</small>'));
  c.appendChild(btn('🗑 यह पन्ना हटाओ',null,()=>confirm('यह पन्ना और उसकी फ़ोटो हटाऊँ?')&&run({pm:'del',id:p.id},'हटा रहा हूँ…',r=>{D=r;home();})));
  return c;
+}
+/* महीने का जोड़: रजिस्टर के पन्नों से हर लड़के का टोटल; यह इसी फ़ोन में रहता है, शीट में कुछ नहीं लिखता */
+const MK='pmMonth';let sel='';
+const store=()=>{try{return JSON.parse(localStorage.getItem(MK))||{};}catch(e){return {};}};
+let mem=null;
+const keep=o=>{mem=o;try{localStorage.setItem(MK,JSON.stringify(o));}catch(e){}};
+const inr=v=>'₹'+Number(v||0).toLocaleString('en-IN');
+const who=n=>{const k=String(n||'?').trim();const f=(D.staff||[]).find(s=>s.toLowerCase()===k.toLowerCase());return f||k.charAt(0).toUpperCase()+k.slice(1).toLowerCase();};
+const nice=n=>n==='?'?'किसका?':(D.staff.includes(n)?hi(n):n);
+function addPage(o,pg){const days=new Set(pg.cells.map(c=>c.day).concat(pg.days.map(d=>d.day)));
+ days.forEach(n=>{const t=pg.days.find(d=>d.day===n)||{};o[n]={total:t.total||null,totalUnclear:!!t.totalUnclear,cells:pg.cells.filter(c=>c.day===n).map(c=>({name:who(c.name),amount:c.amount,seen:c.seen}))};});}
+async function readPages(files){
+ box.querySelectorAll('button,input').forEach(x=>x.disabled=true);let done=0,err='';
+ for(const f of files){msg('पन्ना '+(done+1)+' / '+files.length+' पढ़ रहा हूँ… रुकिए');
+  try{const img=await shrink(f).catch(()=>{throw new Error('फ़ोटो नहीं खुली');});const r=await call({pm:'month',img});
+   if(!r.page.cells.length)throw new Error('इस पन्ने में रकम नहीं मिली');
+   const all=mem||store(),m=all[sel]||(all[sel]={});addPage(m,r.page);keep(all);done++;}
+  catch(e){err='पन्ना '+(done+1)+': '+(e.message==='Failed to fetch'?'इंटरनेट जाँचिए':e.message);break;}}
+ month();if(err)msg(err);
+}
+function month(){
+ head('महीने का जोड़');
+ if(!sel){const d=new Date(D.today+'T12:00:00');d.setDate(0);sel=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
+ const all=mem||store(),m=all[sel]||{},days=Object.keys(m).map(Number).sort((a,b)=>a-b);
+ const pick=el('div','c','<div class="r"><span>कौन सा महीना</span></div>'),mi=el('input');mi.type='month';mi.value=sel;mi.onchange=()=>{if(mi.value){sel=mi.value;month();}};pick.firstChild.appendChild(mi);box.appendChild(pick);
+ const f=el('input');f.type='file';f.accept='image/*';f.multiple=true;f.hidden=true;f.onchange=()=>f.files.length&&readPages([...f.files]);box.appendChild(f);
+ box.appendChild(btn('📷 रजिस्टर के पन्ने डालो','big',()=>f.click()));
+ const per={},ask=[];let grand=0;const dayRows=[];
+ days.forEach(n=>{const d=m[n];let sum=0,bad=0;d.cells.forEach((c,i)=>{if(!c.amount||c.name==='?'){ask.push({n,i,c});bad++;}if(c.amount){per[c.name]=(per[c.name]||0)+c.amount;sum+=c.amount;}});grand+=sum;dayRows.push({n,sum,bad,total:d.total,un:d.totalUnclear});});
+ if(days.length){
+  const t=el('div','c s-ok','<b>हर एक का टोटल</b> <small>('+days.length+' दिन)</small>');
+  Object.keys(per).sort((a,b)=>per[b]-per[a]).forEach(n=>t.appendChild(el('div','r','<span>'+E(nice(n))+'</span><b>'+inr(per[n])+'</b>')));
+  t.appendChild(el('div','r g','<b>सबका कुल</b><b>'+inr(grand)+'</b>'));box.appendChild(t);
+  if(ask.length){const a=el('div','c s-ask','<b class="y">समझ नहीं आया — बताइए</b>');
+   ask.forEach(q=>{a.appendChild(el('div','y','तारीख़ '+q.n+': '+E(q.c.seen||'—')));const r=el('div','e'),nm=el('select'),am=el('input');
+    [...new Set(['?'].concat(D.staff,Object.keys(per),q.c.name))].forEach(v=>{const o=el('option');o.value=v;o.textContent=nice(v);nm.appendChild(o);});nm.value=q.c.name;
+    am.type='number';am.inputMode='numeric';am.placeholder='रकम';am.value=q.c.amount||'';
+    r.append(nm,am,btn('✔',null,()=>{const v=Number(am.value);if(!(v>0)||nm.value==='?')return msg('नाम और रकम दोनों डालो');Object.assign(m[q.n].cells[q.i],{name:nm.value,amount:v});keep(all);month();}),btn('✕',null,()=>{m[q.n].cells.splice(q.i,1);keep(all);month();}));a.appendChild(r);});
+   box.appendChild(a);}
+  const wrong=dayRows.some(d=>d.total&&d.total!==d.sum&&!d.bad);
+  const c=el('div','c '+(wrong?'s-no':'s-ok'),'<b>हर तारीख़ का जोड़</b>');
+  dayRows.forEach(d=>{const s=d.bad?'<span class="y">? पूछना है</span>':!d.total||d.un?'<span class="y">टोटल साफ़ नहीं</span>':d.total===d.sum?'<span class="g">✔</span>':'<span class="x">✘ लिखा '+inr(d.total)+'</span>';
+   c.appendChild(el('div','r','<span>'+d.n+' तारीख़</span><span>'+inr(d.sum)+' '+s+'</span>'));});
+  box.appendChild(c);
+  box.appendChild(btn('🗑 यह महीना साफ़ करो',null,()=>{if(confirm('इस महीने का जोड़ साफ़ करूँ?')){delete all[sel];keep(all);month();}}));
+ }else box.appendChild(el('div','c','रजिस्टर के पन्नों की फ़ोटो डालो। एक साथ कई फ़ोटो चुन सकते हो।'));
+ box.appendChild(btn('⬅ वापस',null,home));
 }
 function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{const k=Math.min(1,2000/Math.max(i.width,i.height)),c=el('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85).split(',')[1]);};i.onerror=no;i.src=u;});}
 })();
