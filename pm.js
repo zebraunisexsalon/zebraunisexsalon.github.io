@@ -6,7 +6,16 @@ const css=el('style',null,`#pmb{display:block;width:calc(100% - 8px);margin:8px 
 #pm .big{width:calc(100% - 8px);padding:18px;font-size:21px}#pm .c{border:2px solid #ff3d9a;background:#211f2e;border-radius:16px;padding:12px 14px;margin:12px 4px;text-align:left;font-size:18px}
 #pm .r{display:flex;justify-content:space-between;gap:8px;margin-top:6px}#pm .g{color:#3ddc84}#pm .x{color:#ff6b7a}#pm .y{color:#ffc42e}
 #pm input,#pm select{font:inherit;font-size:18px;background:#1d1b30;color:#fff;border:2px solid #ff3d9a;border-radius:10px;padding:8px;width:auto;min-width:0}
-#pm .e{display:flex;gap:6px;margin-top:8px}#pm .e select{flex:1}#pm .e input{width:96px}#pm .e button{margin:0}#pm img{width:100%;border-radius:10px;margin-top:8px}
+#pm .e{display:flex;gap:6px;margin-top:8px}#pm .two{columns:2;column-gap:8px;margin:6px -8px 0}#pm .two .ln{break-inside:avoid;padding-top:6px}#pm .two .e{gap:2px;margin:0;align-items:center}#pm .two .e select,#pm .two .e input{font-size:15px;padding:7px 1px;border-width:1.5px;border-radius:8px}#pm .two .e select{flex:1;width:0;min-width:0}#pm .two .e input{flex:none;width:46px;text-align:center}#pm .two button{padding:5px 4px;font-size:13px;min-width:0;border-width:1.5px;border-radius:8px}#pm .two .num{min-width:20px;font-size:14px;text-align:left}#pm .two .y{font-size:13px}#pm .two input::-webkit-inner-spin-button{-webkit-appearance:none}
+#pm .two .e{border:1.5px solid #00c4f0;border-radius:10px;background:#1d1b30;padding:0 3px 0 5px;height:40px}#pm .two .e select,#pm .two .e input{border:0;background:transparent;padding:6px 0}#pm .two .e select{-webkit-appearance:none;appearance:none}#pm .two .e input{width:48px;text-align:right;font-weight:bold}#pm .two .e button{border:0;background:transparent;color:#ff6b7a;padding:6px 3px;margin-left:3px}#pm .two .e select.ask,#pm .two .e input.ask{border-bottom:2px solid #ffc42e}
+#pm .spin{display:inline-block;width:22px;height:22px;border-radius:50%;border:4px solid #3a3752;border-top-color:#ffc42e;box-sizing:border-box;vertical-align:middle;animation:pmr 1s linear infinite}#pm .spin.big2{width:44px;height:44px}
+@keyframes pmr{to{transform:rotate(360deg)}}@keyframes pma{from{left:0}to{left:84%}}@keyframes pmb{from{left:84%}to{left:0}}
+#pm .flow{display:flex;align-items:center;margin:12px -4px}#pm .sq{width:90px;height:96px;flex:none;border:3px solid;border-radius:16px;background:#1d1b30;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:17px}#pm .sq em{font-style:normal;font-size:34px;line-height:1.2}#pm .s1{border-color:#ff3d9a}#pm .s2{border-color:#00c4f0}
+#pm .mid{flex:1;position:relative;height:96px}#pm .mid i{position:absolute;font-style:normal;font-weight:bold;font-size:24px;line-height:26px}#pm .a1{top:6px;color:#3ddc84;animation:pma 1s linear infinite}#pm .a2{bottom:6px;color:#ffc42e;transform:scaleX(-1);animation:pmb 1s linear infinite}
+#pm .o{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;box-sizing:border-box;background:#211f2e;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:bold}#pm .o.ok{border:4px solid #3ddc84;color:#3ddc84}#pm .o.no{border:4px solid #ff6b7a;color:#ff6b7a}#pm .o.ask{border:4px solid #ffc42e;color:#ffc42e}
+#pm .ln2{position:absolute;left:0;right:0;top:46px;border-top:5px solid #3ddc84}#pm .ln2.no{border-top:5px dashed #ff6b7a}#pm .ln2.ask{border-top:5px dashed #ffc42e}
+#pm .rb{border:3px solid #ff6b7a;border-radius:16px;padding:10px;text-align:center}#pm .rb.ok{border-color:#3ddc84;background:#123524}#pm .rb.no{background:#3a1a22}#pm .rb.ask2{border-color:#ffc42e}#pm .rb .h{font-size:25px;font-weight:bold}
+#pm .num{min-width:30px;align-self:center;color:#ffc42e}#pm .e select{flex:1}#pm .e input{width:96px}#pm .e button{margin:0}#pm img{width:100%;border-radius:10px;margin-top:8px}
 #pmb,#pm button.big{border-color:#3ddc84!important}
 #main>div>#rep,#main>div>#stop,#main>div>#mute,#bg{border-color:#8a4dff!important}
 #chips button:nth-child(1),#chips button:nth-child(2),#chips button:nth-child(6){border-color:#ffc42e!important}
@@ -27,6 +36,9 @@ const main=document.getElementById('main'),box=el('div');box.id='pm';box.hidden=
 const b=el('button',null,'📄 पेज मिलान');b.id='pmb';document.getElementById('bg').after(b);
 let D=null;
 const dname=d=>d?new Date(d+'T12:00:00').toLocaleDateString('hi-IN',{day:'numeric',month:'long',weekday:'long'}):'तारीख़ साफ़ नहीं';
+const wday=d=>d?new Date(d+'T12:00:00').toLocaleDateString('hi-IN',{weekday:'long'}):'';
+/* रजिस्टर में साल नहीं लिखा होता: पढ़ा हुआ साल गलत हो तो चालू साल लगाओ (आगे की तारीख़ बने तो पिछला साल) */
+const fixDate=d=>{if(!d||!D||!D.today)return d;const y=+D.today.slice(0,4),a=y+d.slice(4);const want=a<=D.today?a:(y-1)+d.slice(4);return want;};
 const mname=m=>new Date(m+'-15T12:00:00').toLocaleDateString('hi-IN',{month:'long'});
 const rs=l=>l.length?l.map(v=>'₹'+v).join(', '):'—';
 const msg=t=>{const m=box.querySelector('.msg');if(m)m.textContent=t;};
@@ -40,7 +52,9 @@ b.onclick=()=>{main.hidden=true;box.hidden=false;head('पेज मिलान
 function home(){
  head('पेज मिलान');
  if(!D.key){const c=el('div','c','<b>Gemini चाबी डालो</b><div style="font-size:15px;color:#c9b8ff">सिर्फ़ एक बार। चाबी किसी को मत भेजना।</div>'),i=el('input');i.type='password';i.placeholder='चाबी यहाँ चिपकाओ';i.autocomplete='off';i.style.width='100%';i.style.boxSizing='border-box';i.style.marginTop='8px';c.appendChild(i);c.appendChild(btn('चाबी सेव करो','big',()=>run({pm:'key',key:i.value},'सेव कर रहा हूँ…',r=>{D=r;home();})));box.appendChild(c);}
- else photoButtons(false,list=>run({pm:'add',img:list[0]},'पन्ना पढ़ रहा हूँ… रुकिए',r=>{D=r;const d=D.days.find(d=>(d.date||'?'+d.pages[0].id)===r.added);d?day(d):home();}),home);
+ else photoButtons(false,list=>run({pm:'add',img:list[0]},'पन्ना पढ़ रहा हूँ… रुकिए',async r=>{D=r;let d=D.days.find(d=>(d.date||'?'+d.pages[0].id)===r.added);
+  if(d&&d.date&&fixDate(d.date)!==d.date){const want=fixDate(d.date);msg('साल ठीक कर रहा हूँ…');try{for(const p of d.pages){const g=p.page;D=await call({pm:'fix',id:p.id,page:{date:want,total:g.total,totalUnclear:g.totalUnclear,entries:g.entries}});}d=D.days.find(q=>q.date===want);}catch(e){}}
+  d?day(d):home();}),home);
  if(D.key)box.appendChild(btn('📚 महीने का जोड़','big',month));
  D.due.forEach(m=>box.appendChild(el('div','c y','⚠️ '+mname(m)+' की फ़ोटो 11 तारीख़ को मिट जाएँगी। देखनी हों तो अभी देख लीजिए।')));
  D.days.forEach(d=>{const s=d.res==='सील पैक'?['g','✔ सील पैक']:d.res==='नहीं मिला'?['x','✘ नहीं मिला']:['y','? पूछना है'];
@@ -50,26 +64,45 @@ function home(){
 }
 function day(d){
  head(dname(d.date));
- const s=d.res==='सील पैक'?'<div class="c g" style="text-align:center;font-size:26px"><b>✔ सील पैक</b></div>':'';
- if(s)box.insertAdjacentHTML('beforeend',s);
- if(d.date&&d.diff.length){const c=el('div','c s-no','<b class="x">✘ फ़र्क</b>');d.diff.forEach(x=>c.appendChild(el('div','r',x.total?'<span>लंबा टोटल</span><span>पेज ₹'+x.page[0]+' · रकमों का जोड़ ₹'+x.app[0]+'</span>':'<span>'+E(hi(x.name))+'</span><span>पेज में ज़्यादा: '+rs(x.page)+'<br>ऐप में ज़्यादा: '+rs(x.app)+'</span>')));box.appendChild(c);}
+ const tot=el('div','c s-ok');box.appendChild(tot);
  d.pages.forEach((p,n)=>box.appendChild(editor(p,n)));
+ const sum=()=>{const per={};let cl=0,all=0;box.querySelectorAll('.ln').forEach(w=>{const e=w.get();if(!e.amount)return;const k=e.name||'?',o=per[k]||(per[k]={n:0,t:0});o.n++;o.t+=e.amount;cl++;all+=e.amount;});
+  tot.innerHTML='<b>हर एक का टोटल</b>'+Object.keys(per).sort((a,b)=>per[b].t-per[a].t).map(k=>'<div class="r"><span>'+E(nice(k))+' <small>('+per[k].n+' क्लाइंट)</small></span><b>'+inr(per[k].t)+'</b></div>').join('')+'<div class="r g"><b>सबका कुल <small>('+cl+' क्लाइंट)</small></b><b>'+inr(all)+'</b></div>';};
+ tot.id='pmsum';box.oninput=box.onchange=box.onclick=sum;sum();
  box.appendChild(btn('⬅ वापस',null,home));
 }
+let LAST=null;
+function flow(k){const a=k==='run'?[0,1,2].map(i=>'<i class="a1" style="animation-delay:-'+i/3+'s">➜</i><i class="a2" style="animation-delay:-'+i/3+'s">➜</i>').join('')+'<div class="o"><span class="spin big2"></span></div>':'<div class="ln2 '+k+'"></div><div class="o '+k+'">'+(k==='ok'?'✔':k==='no'?'✘':'?')+'</div>';
+ return '<div class="flow"><div class="sq s1"><em>📄</em>पन्ना</div><div class="mid">'+a+'</div><div class="sq s2"><em>📱</em>ऐप</div></div>'+(k==='run'?'<div class="y" style="text-align:center">पन्ना और ऐप मिलाए जा रहे हैं</div>':'');}
+function result(d){
+ let n=0,sum=0;d.pages.forEach(p=>p.page.entries.forEach(e=>{if(e.amount){n++;sum+=e.amount;}}));
+ const row=(a,b)=>'<div class="r"><span>'+a+'</span><b>'+b+'</b></div>';
+ if(d.res==='पूछना है')return flow('ask')+'<div class="rb ask2"><div class="h y">❓ पूछना है</div>'+(d.date?'पीली लाइन वाले नाम या रकम भरकर दोबारा मिलाओ':'तारीख़ भरकर दोबारा मिलाओ')+'</div>';
+ if(d.res==='सील पैक')return flow('ok')+'<div class="rb ok"><div style="font-size:52px;line-height:1.2">✅</div><div class="h g">बराबर मिल गया!</div>'+row('📄 पन्ना',inr(sum)+' · '+n+' क्लाइंट')+row('📱 ऐप',inr(d.app)+' · '+n+' क्लाइंट')+'</div>';
+ let an=n;const lines=[];d.diff.forEach(x=>{if(x.total){lines.push('पन्ने पर लंबा टोटल '+inr(x.page[0])+' लिखा है, रकमों का जोड़ '+inr(x.app[0])+' है');return;}
+  const ex=x.name==='खर्चा',who_=E(ex?x.name:hi(x.name));if(!ex)an+=x.app.length-x.page.length;
+  x.page.forEach(v=>lines.push(who_+(ex?' ':' की ')+inr(v)+' ऐप में नहीं है'));x.app.forEach(v=>lines.push(who_+(ex?' ':' की ')+inr(v)+' पन्ने में नहीं है'));});
+ return flow('no')+'<div class="rb no"><div class="h x">❌ नहीं मिला</div>'+row('📄 पन्ना',inr(sum)+' · '+n+' क्लाइंट')+row('📱 ऐप',inr(d.app)+' · '+an+' क्लाइंट')+'<div class="y" style="text-align:left;border-top:1px solid #ff6b7a;margin-top:8px">'+lines.map(l=>'<div style="margin-top:4px">'+l+'</div>').join('')+'</div></div>';}
 function editor(p,n){
  const g=p.page,c=el('div','c','<b>पन्ना '+(n+1)+'</b>'),dt=el('input');dt.type='date';dt.value=g.date||'';dt.max=D.today;
- const dl=el('div','r','<span>तारीख़</span>');dl.appendChild(dt);c.appendChild(dl);
- const list=el('div');c.appendChild(list);
- function line(e){const ask=!e.amount||e.name==='?',w=el('div');if(ask)w.appendChild(el('div','y','समझ नहीं आया: '+E(e.seen||'—')));
+ const dl=el('div','r','<span>तारीख़ <b class="y"></b></span>');dl.appendChild(dt);c.appendChild(dl);const wd=()=>dl.querySelector('b').textContent=wday(dt.value);dt.addEventListener('input',wd);wd();
+ if(g.date&&fixDate(g.date)!==g.date){dt.value=fixDate(g.date);wd();c.appendChild(el('div','y','साल ठीक किया है। नीचे "ठीक है, मिलाओ" दबाइए।'));}
+ const list=el('div','two');c.appendChild(list);
+ let no=0;function line(e){const num=e.no||++no;const ask=!e.amount||e.name==='?',w=el('div');if(ask)w.appendChild(el('div','y','समझ नहीं आया: '+E(e.seen||'—')));
   const r=el('div','e'),sel=el('select'),am=el('input'),x=btn('✕',null,()=>w.remove());
   ['?'].concat(D.staff).forEach(v=>{const o=el('option');o.value=v;o.textContent=v==='?'?'किसका?':hi(v);sel.appendChild(o);});sel.value=e.name;
   am.type='number';am.inputMode='numeric';am.placeholder='रकम';am.value=e.amount||'';if(ask){sel.className=am.className='ask';}
-  r.append(sel,am,x);w.appendChild(r);w.get=()=>({name:sel.value,amount:Number(am.value)||null,seen:e.seen||''});list.appendChild(w);}
- g.entries.slice().sort((a,b)=>(!b.amount||b.name==='?')-(!a.amount||a.name==='?')).forEach(line);
+  w.className='ln';w.no=num;r.append(el('b','num',num+'.'),sel,am,x);w.appendChild(r);w.get=()=>({name:sel.value,amount:Number(am.value)||null,seen:e.seen||''});list.appendChild(w);}
+ g.entries.map(e=>Object.assign({no:++no},e)).sort((a,b)=>(!b.amount||b.name==='?')-(!a.amount||a.name==='?')).forEach(line);
  c.appendChild(btn('+ रकम जोड़ो',null,()=>line({name:'?',amount:null})));
  const tl=el('div','r','<span>लंबा टोटल'+(g.totalUnclear?' <span class="y">(साफ़ नहीं)</span>':'')+'</span>'),tot=el('input');tot.type='number';tot.style.width='120px';tot.value=g.total||'';if(g.totalUnclear)tot.className='ask';tl.appendChild(tot);c.appendChild(tl);
  const back=r=>{D=r;const d=D.days.find(d=>d.pages.some(q=>q.id===p.id))||D.days.find(d=>d.date===dt.value);d?day(d):home();};
- c.appendChild(btn('ठीक है, मिलाओ','big',()=>run({pm:'fix',id:p.id,page:{date:dt.value,total:Number(tot.value)||null,totalUnclear:g.totalUnclear&&!tot.value,entries:[...list.children].map(w=>w.get())}},'मिला रहा हूँ…',back)));
+ const go=btn('ठीक है, मिलाओ','big',async()=>{const o={pm:'fix',id:p.id,page:{date:dt.value,total:Number(tot.value)||null,totalUnclear:g.totalUnclear&&!tot.value,entries:[...list.children].sort((a,b)=>a.no-b.no).map(w=>w.get())}};
+  msg('');box.querySelectorAll('button').forEach(x=>x.disabled=true);go.innerHTML='<span class="spin"></span> मिला रहा हूँ…';res.innerHTML=flow('run');res.scrollIntoView({block:'center',behavior:'smooth'});
+  try{const r=await call(o);LAST=p.id;back(r);const q=box.querySelector('.res');if(q)q.scrollIntoView({block:'center'});}
+  catch(e){go.textContent='ठीक है, मिलाओ';box.querySelectorAll('button').forEach(x=>x.disabled=false);res.innerHTML='<div class="rb no">'+E(e.message==='Failed to fetch'?'इंटरनेट जाँचिए':e.message)+'</div>';}});
+ const res=el('div','res');c.appendChild(go);c.appendChild(res);
+ {const d=D.days.find(d=>d.pages.some(q=>q.id===p.id));if(d&&(d.pages.some(q=>q.id===LAST)?p.id===LAST:p.id===d.pages[d.pages.length-1].id))res.innerHTML=result(d);}
  if(p.photo){const v=btn('🖼 फ़ोटो देखो',null,()=>run({pm:'photo',id:p.id},'फ़ोटो ला रहा हूँ…',r=>{msg('');box.querySelectorAll('button').forEach(x=>x.disabled=false);const i=el('img');i.src='data:image/jpeg;base64,'+r.img;v.replaceWith(i);}));c.appendChild(v);}
  else c.appendChild(el('div',null,'<small>फ़ोटो मिट चुकी है</small>'));
  c.appendChild(btn('🗑 यह पन्ना हटाओ',null,()=>confirm('यह पन्ना और उसकी फ़ोटो हटाऊँ?')&&run({pm:'del',id:p.id},'हटा रहा हूँ…',r=>{D=r;home();})));
