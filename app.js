@@ -49,10 +49,11 @@ function open_(){draw();}
 function pick(){
  AS='';INSIDE=null;
  var B='width:100%;border:0;border-radius:18px;padding:34px 10px;margin-top:18px;font-size:30px;font-weight:900;font-family:inherit;';
- show('<h1 style="margin-top:40px">किसकी एंट्री?</h1><button type="button" id="p0" style="'+B+'background:linear-gradient(135deg,#0b6b4f,#38ef7d);color:#fff">Roshan</button><button type="button" id="p1" style="'+B+'background:linear-gradient(135deg,#4b1d95,#8e44ec);color:#fff">Sandeep</button><button type="button" id="p2" style="'+B+'background:linear-gradient(135deg,#f7b500,#ffe259);color:#221a00">Shravan</button>');
+ show('<h1 style="margin-top:40px">किसकी एंट्री?</h1><button type="button" id="p0" style="'+B+'background:linear-gradient(135deg,#0b6b4f,#38ef7d);color:#fff">Roshan</button><button type="button" id="p1" style="'+B+'background:linear-gradient(135deg,#4b1d95,#8e44ec);color:#fff">Sandeep</button><button type="button" id="p2" style="'+B+'background:linear-gradient(135deg,#f7b500,#ffe259);color:#221a00">Shravan</button><button type="button" id="p3" style="'+B+'background:linear-gradient(135deg,#0369a1,#22d3ee);color:#fff">Samarth</button>');
  $('p0').onclick=function(){AS='';INSIDE=pick;form();};
  $('p1').onclick=function(){AS='Sandeep';asForm();};
  $('p2').onclick=function(){AS='Shravan';asForm();};
+ $('p3').onclick=function(){AS='Samarth';asForm();};
 }
 function asForm(){
  var n=++asN,me=AS;INSIDE=function(){asN++;pick();};
