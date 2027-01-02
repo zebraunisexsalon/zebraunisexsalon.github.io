@@ -52,9 +52,11 @@ b.onclick=()=>{main.hidden=true;box.hidden=false;head('पेज मिलान
 function home(){
  head('पेज मिलान');
  if(!D.key){const c=el('div','c','<b>Gemini चाबी डालो</b><div style="font-size:15px;color:#c9b8ff">सिर्फ़ एक बार। चाबी किसी को मत भेजना।</div>'),i=el('input');i.type='password';i.placeholder='चाबी यहाँ चिपकाओ';i.autocomplete='off';i.style.width='100%';i.style.boxSizing='border-box';i.style.marginTop='8px';c.appendChild(i);c.appendChild(btn('चाबी सेव करो','big',()=>run({pm:'key',key:i.value},'सेव कर रहा हूँ…',r=>{D=r;home();})));box.appendChild(c);}
- else photoButtons(false,list=>run({pm:'add',img:list[0]},'पन्ना पढ़ रहा हूँ… रुकिए',async r=>{D=r;let d=D.days.find(d=>(d.date||'?'+d.pages[0].id)===r.added);
-  if(d&&d.date&&fixDate(d.date)!==d.date){const want=fixDate(d.date);msg('साल ठीक कर रहा हूँ…');try{for(const p of d.pages){const g=p.page;D=await call({pm:'fix',id:p.id,page:{date:want,total:g.total,totalUnclear:g.totalUnclear,entries:g.entries}});}d=D.days.find(q=>q.date===want);}catch(e){}}
-  d?day(d):home();}),home);
+ else{
+  box.appendChild(el('div','y','एक या कई पन्ने डालो। एक ही तारीख़ वाले पन्ने आपस में जुड़ेंगे।'));
+  if(TRAY.length)box.appendChild(btn('📄 रखी हुई फ़ोटो ('+TRAY.length+') — आगे बढ़ो','big',tray));
+  addButtons(home);
+ }
  if(D.key)box.appendChild(btn('📚 महीने का जोड़','big',month));
  D.due.forEach(m=>box.appendChild(el('div','c y','⚠️ '+mname(m)+' की फ़ोटो 11 तारीख़ को मिट जाएँगी। देखनी हों तो अभी देख लीजिए।')));
  D.days.forEach(d=>{const s=d.res==='सील पैक'?['g','✔ सील पैक']:d.res==='नहीं मिला'?['x','✘ नहीं मिला']:['y','? पूछना है'];
@@ -72,6 +74,46 @@ function day(d){
  box.appendChild(btn('⬅ वापस',null,home));
 }
 let LAST=null;
+/* कई पन्ने: पहले सब फ़ोटो इकट्ठी करो, फिर एक-एक करके पढ़ो; जोड़ तारीख़ से होता है */
+let TRAY=[];
+function addButtons(back){const done=list=>{TRAY.push(...list);tray();};done.label='✅ ठीक है';photoButtons(true,done,back);}
+function tray(){
+ if(!TRAY.length)return home();
+ head('पन्ने: '+TRAY.length);
+ TRAY.forEach((img,i)=>{const c=el('div','c','<div class="r"><b>पन्ना '+(i+1)+' ✅</b></div>'),im=el('img');im.src='data:image/jpeg;base64,'+img;im.style.cssText='max-height:130px;width:auto;max-width:100%';c.appendChild(im);
+  c.appendChild(btn('✕ यह फ़ोटो निकालो',null,()=>{TRAY.splice(i,1);tray();}));box.appendChild(c);});
+ box.appendChild(el('div',null,'<div style="margin-top:8px">➕ और पन्ना डालना है तो:</div>'));
+ addButtons(tray);
+ box.appendChild(btn('✅ बस, हो गया — सब जोड़ो ('+TRAY.length+')','big',addAll));
+ box.appendChild(btn('⬅ वापस',null,home));
+}
+const pagesOf=x=>x.days.flatMap(d=>d.pages);
+/* वही पन्ना दोबारा? 10 में से 8 से ज़्यादा रकम (नाम सहित) एक जैसी हों */
+function same(a,b){const l=g=>g.entries.filter(e=>e.amount).map(e=>e.name+':'+e.amount);const x=l(a),y=l(b);if(!x.length||!y.length)return false;
+ let n=0;const rest=y.slice();x.forEach(k=>{const i=rest.indexOf(k);if(i>=0){n++;rest.splice(i,1);}});return n/Math.max(x.length,y.length)>=.8;}
+async function addAll(){
+ const total=TRAY.length,dates=[];let done=0;
+ head('पन्ने पढ़ रहा हूँ…');
+ while(TRAY.length){
+  msg('पन्ना '+(done+1)+' / '+total+' पढ़ रहा हूँ… रुकिए');
+  const before=new Set(pagesOf(D).map(p=>p.id));
+  try{D=await call({pm:'add',img:TRAY[0]});}
+  catch(e){const t='पन्ना '+(done+1)+' नहीं पढ़ा गया: '+(e.message==='Failed to fetch'?'इंटरनेट जाँचिए':e.message);tray();msg(t);return;}
+  TRAY.shift();done++;
+  const np=pagesOf(D).find(p=>!before.has(p.id));if(!np)continue;
+  let date=np.page.date||'';
+  if(date&&fixDate(date)!==date){const g=np.page;date=fixDate(date);try{D=await call({pm:'fix',id:np.id,page:{date,total:g.total,totalUnclear:g.totalUnclear,entries:g.entries}});}catch(e){date=np.page.date;}}
+  const day_=D.days.find(d=>d.pages.some(p=>p.id===np.id));
+  const twin=day_&&date&&day_.pages.find(p=>p.id!==np.id&&same(p.page,np.page));
+  if(twin&&confirm(dname(date)+' का यह पन्ना पहले से डला लगता है।\n\nOK = दोबारा वाला हटा दो\nCancel = यह दूसरा पन्ना है, जोड़ो')){try{D=await call({pm:'del',id:np.id});}catch(e){alert('हट नहीं पाया, तारीख़ खोलकर खुद हटाइए।');}}
+  const key=date||'?'+np.id;if(!dates.includes(key))dates.push(key);
+ }
+ const found=dates.map(k=>D.days.find(d=>(d.date||'?'+d.pages[0].id)===k)).filter(Boolean);
+ if(found.length===1)return day(found[0]);
+ home();
+ if(found.length>1)msg('पन्ने अलग-अलग तारीख़ के हैं, इसलिए अलग-अलग जोड़े: '+found.map(d=>d.date?dname(d.date):'तारीख़ साफ़ नहीं').join(' | '));
+}
+
 function flow(k){const a=k==='run'?[0,1,2].map(i=>'<i class="a1" style="animation-delay:-'+i/3+'s">➜</i><i class="a2" style="animation-delay:-'+i/3+'s">➜</i>').join('')+'<div class="o"><span class="spin big2"></span></div>':'<div class="ln2 '+k+'"></div><div class="o '+k+'">'+(k==='ok'?'✔':k==='no'?'✘':'?')+'</div>';
  return '<div class="flow"><div class="sq s1"><em>📄</em>पन्ना</div><div class="mid">'+a+'</div><div class="sq s2"><em>📱</em>ऐप</div></div>'+(k==='run'?'<div class="y" style="text-align:center">पन्ना और ऐप मिलाए जा रहे हैं</div>':'');}
 function result(d){
@@ -170,7 +212,7 @@ function review(files,n,got,cam,done,back){
   head('फ़ोटो देखो'+(files.length>1?' ('+(n+1)+' / '+files.length+')':''));
   const img=el('img');img.src=cv.toDataURL('image/jpeg',.85);img.style.cssText='max-height:55vh;width:auto;max-width:100%';box.appendChild(img);
   const last=n===files.length-1;
-  box.appendChild(btn(last?'✅ ठीक है, पढ़ो':'✅ ठीक है, अगली','big',()=>{const list=got.concat(out(cv));if(last)done(list);else review(files,n+1,list,cam,done,back);}));
+  box.appendChild(btn(last?(done.label||'✅ ठीक है, पढ़ो'):'✅ ठीक है, अगली','big',()=>{const list=got.concat(out(cv));if(last)done(list);else review(files,n+1,list,cam,done,back);}));
   box.appendChild(btn('✂️ काटो / 🔄 घुमाओ','wide',()=>cut(cv)));
   again();
   box.appendChild(btn('⬅ वापस',null,back));
